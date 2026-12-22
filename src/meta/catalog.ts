@@ -10,6 +10,8 @@ export interface Skin {
   pack?: ProductId;
   /** Unlocked with stars instead of pollen. */
   stars?: number;
+  /** Comes with this many chicks in the nest. */
+  nest?: number;
   shape: WingShape;
   mark: WingMark;
   wing: string;
@@ -29,6 +31,8 @@ export const SKINS: Skin[] = [
   { id: 'paper', price: 0, stars: 45, shape: 'sharp', mark: 'plain', wing: '#ffffff', edge: '#9fb4c0', spot: '#e4572e', body: '#5c6f7b' },
   { id: 'atlas', price: 0, stars: 100, shape: 'luna', mark: 'vein', wing: '#d98f4e', edge: '#7b3325', spot: '#fbe6b0', body: '#6a2b1f' },
   { id: 'night', price: 1500, shape: 'long', mark: 'eye', wing: '#4d6f8f', edge: '#d9e6ee', spot: '#f5d06f', body: '#d9e6ee' },
+  { id: 'apollo', price: 0, nest: 50, shape: 'round', mark: 'dots', wing: '#fdfbf2', edge: '#5d6a78', spot: '#d8342c', body: '#3e4650' },
+  { id: 'comet', price: 0, nest: 200, shape: 'luna', mark: 'eye', wing: '#ffe27a', edge: '#c8553d', spot: '#7a2a5c', body: '#8a3a2a' },
   { id: 'pearl', price: 0, pack: PACK, shape: 'luna', mark: 'dots', wing: '#f4eee6', edge: '#b7a5c9', spot: '#7fc4c9', body: '#6d5f80' },
   { id: 'turquoise', price: 0, pack: PACK, shape: 'long', mark: 'vein', wing: '#3fc1c0', edge: '#0f6a78', spot: '#f6e7c8', body: '#0d4552' },
   { id: 'amber', price: 0, pack: PACK, shape: 'round', mark: 'eye', wing: '#f0a43a', edge: '#8a4312', spot: '#fff0c2', body: '#5a2c10' },
@@ -38,6 +42,7 @@ export interface Trail {
   id: string;
   price: number;
   pack?: ProductId;
+  nest?: number;
   colors: string[];
   kind: 'dust' | 'ribbon' | 'petal' | 'spark' | 'snow';
 }
@@ -49,7 +54,22 @@ export const TRAILS: Trail[] = [
   { id: 'spark', price: 500, colors: ['#ffd166', '#ff8c42', '#e4572e'], kind: 'spark' },
   { id: 'snow', price: 650, colors: ['#ffffff', '#cfe8f0'], kind: 'snow' },
   { id: 'tulip', price: 900, colors: ['#e4572e', '#2277a8', '#ffffff'], kind: 'petal' },
+  { id: 'down', price: 0, nest: 15, colors: ['#fff6dc', '#ffe0a8', '#ffffff'], kind: 'petal' },
+  { id: 'lights', price: 0, nest: 120, colors: ['#ffb454', '#8fe3c8', '#ff7d5c', '#ffe08a'], kind: 'ribbon' },
   { id: 'firefly', price: 0, pack: PACK, colors: ['#e9ff8a', '#a8e05f', '#fff7c2'], kind: 'spark' },
+];
+
+export interface Tier {
+  at: number;
+  pollen?: number;
+  skin?: string;
+  trail?: string;
+}
+
+/** What the nest gives back as it fills. */
+export const NEST: Tier[] = [
+  { at: 5, pollen: 60 }, { at: 15, trail: 'down' }, { at: 30, pollen: 150 }, { at: 50, skin: 'apollo' },
+  { at: 80, pollen: 300 }, { at: 120, trail: 'lights' }, { at: 200, skin: 'comet' },
 ];
 
 export type UpgradeId = 'magnet' | 'focus' | 'lives';

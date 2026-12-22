@@ -286,6 +286,111 @@ const jobs = {
     check(await app(() => window.app.save.owned.length === 0), 'a purchase the store no longer lists (refund) is taken back');
     await ctx.close();
   },
+  async night() {
+    const { page, shot, tap, fly, ctx } = await open('night', { save: { ...veteran, nest: 13, nestTier: 1, best: { endless: 900, endlessAt: 9 }, hints: [] } });
+    const app = (f, a) => page.evaluate(f, a);
+    const settle = () => page.waitForTimeout(450);
+    const crash = (kind = 'lost') => app((want) => new Promise((done) => {
+      const id = setInterval(() => {
+        const s = window.app.sim;
+        if (window.app.phase !== 'flight') { clearInterval(id); done(); }
+        else if (s.mode === 'orbit' && s.aim(1.7).hit.type === want) { s.launch(); if (want !== 'lost') { clearInterval(id); done(); } }
+      }, 8);
+    }), kind);
+    const event = async (level) => {
+      await app((l) => { const a = window.app; a.save.levels.fill(1); a.act(`level:${l}`); }, level);
+      await fly(3);
+    };
+    await shot('home');
+
+    await event(11);
+    await app(() => { const s = window.app.sim; s.owl = s.lantern.y + 190; });
+    await page.waitForTimeout(500);
+    check(await app(() => window.app.sim.owl !== null), 'the owl hunts in the last level of a world');
+    await shot('owl');
+    await event(8);
+    await page.waitForTimeout(500);
+    await shot('dark');
+    await event(5);
+    await app(() => { window.app.sim.carried = 4; });
+    await fly(2);
+    await page.waitForTimeout(150);
+    await shot('fair');
+
+    // The first real miss teaches the wing beat, and a tap in the air saves the flight.
+    await tap('[data-do="pause"]');
+    await settle();
+    await tap('[data-do="save-exit"]');
+    await tap('[data-do="endless"]');
+    await fly(2);
+    await app(() => new Promise((done) => {
+      const id = setInterval(() => {
+        const s = window.app.sim;
+        if (s.mode === 'orbit' && s.aim(1.7).hit.type === 'lost') s.launch();
+        if (s.mode === 'fly' && s.body.age > 0.2) { clearInterval(id); done(); }
+      }, 4);
+    }));
+    await page.waitForTimeout(350);
+    check((await page.locator('#tip').textContent()).includes('dokun'), 'the first miss stops time and explains the wing beat');
+    await shot('flap');
+    const lives = await app(() => window.app.sim.lives);
+    await page.touchscreen.tap(200, 600);
+    await page.waitForFunction(() => window.app.sim.mode === 'orbit');
+    check(await app((l) => window.app.sim.lives === l && window.app.save.hints.includes('flap'), lives), 'a tap in the air turns back to a lantern');
+
+    await app(() => { const s = window.app.sim; s.carried = 3; s.flow = 9; });
+    await fly(1);
+    await page.waitForTimeout(350);
+    check(await app(() => window.app.sim.glow > 0), 'a long flow makes the moth shine');
+    await shot('glow');
+    await fly(12);
+    check(await app(() => window.app.sim.stats.chicks >= 3), 'little moths reach the nest at a stop');
+    await crash();
+    await page.waitForSelector('[data-do="finish"]');
+    await settle();
+    await tap('[data-do="finish"]');
+    await page.waitForSelector('.news');
+    await settle();
+    await shot('result');
+    check(await app(() => window.app.save.nest >= 16 && window.app.save.trails.includes('down')), 'the nest fills and gives its gift');
+    await tap('[data-do="home"]');
+    await tap('[data-do="tab:nest"]');
+    await page.waitForTimeout(300);
+    await shot('nest');
+    await tap('[data-do="tab:play"]');
+
+    // Two friends: fly, send the code, paste it, race the shadow.
+    await tap('[data-do="tab:duel"]');
+    await app(() => { window.sent = ''; navigator.clipboard.writeText = async (x) => { window.sent = x; }; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+    await tap('[data-do="duel-new"]');
+    await app(() => { window.app.sim.perks.lives = 0; });
+    await fly(5);
+    await crash();
+    await page.waitForSelector('[data-do="share"]');
+    await settle();
+    await shot('duel-result');
+    await tap('[data-do="share"]');
+    await page.waitForFunction(() => window.sent.includes('PRV1.'));
+    const [msg, score, seed] = await app(() => [window.sent, window.app.sim.stats.score, window.app.sim.course.spec.seed]);
+    check(msg.length < 400, `the duel message is short (${msg.length} characters)`);
+    await tap('[data-do="home"]');
+    await page.fill('#code', 'merhaba');
+    await tap('[data-do="duel-accept"]');
+    check(await app(() => window.app.phase) === 'menu', 'a message without a code is refused');
+    await page.fill('#code', msg);
+    await shot('duel');
+    await tap('[data-do="duel-accept"]');
+    await fly(2);
+    check(await app((x) => window.app.sim.course.spec.seed === x && !!window.app.ghost, seed), 'the friend gets the same course and a shadow to race');
+    await shot('duel-race');
+    await fly(30);
+    await page.waitForSelector('[data-do="share"]', { timeout: 15000 });
+    await settle();
+    await shot('duel-end');
+    check(await app((x) => window.app.ghost.sim.stats.score === x && window.app.ghost.done, score), 'the shadow flies exactly the friend\'s flight');
+    check(await page.locator('.sheet h2').textContent() === 'Kazandın!' && await app(() => window.app.save.totals.duels) === 1, 'beating the friend wins the duel');
+    await ctx.close();
+  },
   async worlds() {
     const all = { ...veteran, levels: Array(60).fill(1) };
     const { page, shot, fly, ctx } = await open('world', { save: all });
@@ -322,13 +427,19 @@ const jobs = {
   async speed() {
     const { page, ctx } = await open('speed', { save: veteran });
     await page.evaluate(() => window.app.act('level:5'));
-    const ms = await page.evaluate(() => {
+    // One task per frame, as in the game; without a break the browser's drawing queue fills up and stalls.
+    const ms = await page.evaluate(async () => {
       const v = window.app.view;
-      const t0 = performance.now();
-      for (let k = 0; k < 120; k++) v.frame(1 / 60, true);
-      return (performance.now() - t0) / 120;
+      const all = [];
+      for (let k = 0; k < 120; k++) {
+        const t0 = performance.now();
+        v.frame(1 / 60, true);
+        all.push(performance.now() - t0);
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      return all.sort((a, b) => a - b)[108];
     });
-    console.log(`     draw calls take ${ms.toFixed(2)} ms per frame`);
+    console.log(`     draw calls take ${ms.toFixed(2)} ms per frame (90th percentile)`);
     check(ms < 8, 'a frame is cheap to issue');
     await ctx.close();
   },

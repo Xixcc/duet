@@ -281,14 +281,6 @@ dd { font: 700 18px/1.4 var(--display); text-align: right; }
 #toast span { display: inline-block; background: var(--deep); color: var(--cream); border-radius: 16px; padding: 11px 18px 9px; }
 #toast.on { opacity: 1; }
 
-/* Short phones */
-@media (max-height: 640px) {
-  .panel { gap: 9px; padding-top: 13px; }
-  .route .num { width: 56px; height: 56px; }
-  .route::before { top: 26px; }
-  .mode { min-height: 56px; }
-  .home-title h1 { font-size: 46px; }
-}
 .calm-motion *, .calm-motion *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
@@ -297,6 +289,49 @@ dd { font: 700 18px/1.4 var(--display); text-align: right; }
 .sheet li { margin: 4px 0; }
 .sheet details { margin: 4px 0; }
 .sheet summary { min-height: 44px; line-height: 44px; text-decoration: underline; cursor: pointer; }
+
+/* Home shortcuts float over the night, above the panel */
+.chips { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; padding: 0 16px 12px; }
+.chips button { display: flex; align-items: center; min-height: 58px; padding: 7px 13px; border-radius: 18px; text-align: left; background: rgba(8, 24, 28, 0.72); border: 1.5px solid rgba(251, 240, 214, 0.35); }
+.chips svg { font-size: 27px; margin-right: 10px; color: var(--amber); }
+.chips b, .chips small { display: block; }
+.chips b { font: 750 19px/1.1 var(--display); }
+.chips small { font-size: 14px; line-height: 1.2; }
+
+#nest { display: block; width: 100%; border-radius: 24px; margin-bottom: 10px; }
+.page .about { margin: 12px 2px 16px; }
+.panel.foot { border-radius: 0; border-top: 1px solid var(--line); padding-bottom: var(--bottom); }
+.rival { margin-top: 12px; grid-template-columns: 1fr; grid-gap: 10px; }
+textarea { width: 100%; font: 16px/1.4 var(--body); color: var(--ink); background: #fff; border: 2px solid #b9ad8e; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; resize: none; -webkit-user-select: text; user-select: text; }
+textarea:focus { outline: 3px solid var(--teal); outline-offset: 1px; }
+textarea::placeholder { color: #6d7a72; }
+
+.levels button { position: relative; }
+.levels .ev { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); font: 700 13px/1 var(--body); color: #241a10; background: #ffd166; border-radius: 8px; padding: 3px 7px; white-space: nowrap; }
+.levels .ev.owl { background: #ff9a7a; }
+.levels .ev.dark { background: #c9d8ea; }
+
+#hud .side { display: flex; flex-direction: column; }
+#hud .side:last-child { align-items: flex-end; justify-content: flex-start; }
+#hud .wings { display: flex; font-size: 22px; margin-top: 5px; color: #bfe6ff; }
+#hud .wings span { margin-right: 4px; opacity: 0.25; }
+#hud .wings .half { opacity: 0.55; }
+#hud .wings .on { opacity: 1; }
+#hud .flock { margin-top: 4px; color: #ffe2a0; }
+#hud .shining small { color: #fff; }
+
+/* Short phones */
+@media (max-height: 640px) {
+  .panel { gap: 9px; padding-top: 13px; }
+  .route .num { width: 56px; height: 56px; }
+  .route::before { top: 26px; }
+  .mode { min-height: 56px; }
+  .home-title { min-height: 52px; padding-top: 2px; }
+  .home-title h1 { font-size: 42px; }
+  .home-title p, .chips small { display: none; }
+  .chips { padding-bottom: 9px; }
+  .chips button { min-height: 46px; padding: 4px 12px; }
+}
 
 /* System web views before Chrome 79: no max() and friends */
 @supports not (width: max(1px, 2px)) {
@@ -308,4 +343,5 @@ dd { font: 700 18px/1.4 var(--display); text-align: right; }
   .ic svg { margin-right: 5px; }
   .goals div svg { margin-right: 10px; }
   #hud .lives > * + * { margin-left: 3px; }
+  .panel.foot { padding-bottom: 14px; }
 }

@@ -19,3 +19,4 @@ export function setLang(l: Lang): void {
 }
 
 export const num = (n: number): string => Math.round(n).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US');
+export const num1 = (n: number): string => n.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

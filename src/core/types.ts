@@ -1,6 +1,8 @@
-export type Mode = 'journey' | 'commute' | 'endless' | 'daily';
+export type Mode = 'journey' | 'commute' | 'endless' | 'daily' | 'duel';
 export type LanternKind = 'normal' | 'moving' | 'fading' | 'reversing' | 'swift' | 'station';
-export type ItemKind = 'pollen' | 'shield' | 'light' | 'magnet';
+export type ItemKind = 'pollen' | 'shield' | 'light' | 'magnet' | 'chick';
+/** Something that takes over a stretch of the night. */
+export type NightEvent = 'owl' | 'dark' | 'fair';
 
 export interface Lantern {
   i: number;
@@ -65,6 +67,10 @@ export interface CourseSpec {
   /** Running out of light returns you to the last station instead of ending the run. */
   gentle: boolean;
   mutator?: Mutator;
+  /** One event for the whole course (levels and duels). */
+  event?: NightEvent;
+  /** Lesson and menu backdrop: no events, no chicks, no wing beats. */
+  plain?: boolean;
 }
 
 export type Mutator = 'windy' | 'bats' | 'swift' | 'moving' | 'pollen';

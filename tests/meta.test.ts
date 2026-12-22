@@ -6,7 +6,7 @@ import { en } from '../src/i18n/en';
 import { tr } from '../src/i18n/tr';
 import { WORLDS } from '../src/core/worlds';
 
-const stats = (o = {}) => ({ score: 100, pollen: 10, hops: 9, perfects: 2, skips: 1, bestFlow: 6, losses: 0, stations: 0, time: 40, ...o });
+const stats = (o = {}) => ({ score: 100, pollen: 10, hops: 9, perfects: 2, skips: 1, bestFlow: 6, losses: 0, stations: 0, time: 40, chicks: 0, glows: 0, ...o });
 const run = (o: Partial<RunResult> = {}): RunResult => ({ mode: 'journey', won: true, stats: stats(), coursePollen: 14, level: 0, stops: null, day: null, ...o });
 
 describe('progress', () => {

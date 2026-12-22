@@ -1,6 +1,6 @@
-import { COMMUTE_STOPS, LEVELS_PER_WORLD, STOP_LENGTH, WORLDS, dailySpec, dayKey, UNLOCK_AFTER } from '../core/worlds';
+import { COMMUTE_STOPS, LEVELS_PER_WORLD, STOP_LENGTH, WORLDS, dailySpec, dayKey, LEVEL_EVENTS, UNLOCK_AFTER } from '../core/worlds';
 import { lang, num, t } from '../i18n';
-import { SKINS, TRAILS, UPGRADES, type UpgradeId } from '../meta/catalog';
+import { NEST, SKINS, TRAILS, UPGRADES, type Tier, type UpgradeId } from '../meta/catalog';
 import { PLUS, PRODUCTS, SELLER, sellerReady, type ProductId } from '../monetize/config';
 import { adsSupported } from '../monetize/ads';
 import { priceOf, shopSupported } from '../monetize/store';
@@ -36,6 +36,10 @@ export function homeScreen(s: Save): string {
   return `
     <div class="purse">${stars(totalStars(s))}${pollen(s.pollen)}</div>
     <div class="home-title"><h1>Pervane</h1><p>${t.tagline}</p></div>
+    <div class="chips">
+      <button data-do="tab:nest">${icon.nest}<span><b>${t.nest.title}</b><small>${t.nest.chip(s.nest)}</small></span></button>
+      <button data-do="tab:duel">${icon.duel}<span><b>${t.duel.title}</b><small>${t.duel.chip}</small></span></button>
+    </div>
     <div class="panel">
       ${s.run ? `<button class="btn hot wide" data-do="resume-run">${icon.play}<span>${t.continueRun}</span></button>` : ''}
       <h2>${t.howMany}</h2>
@@ -67,7 +71,7 @@ export function journeyScreen(s: Save): string {
         ${open ? `<div class="levels">${Array.from({ length: LEVELS_PER_WORLD }, (_, n) => {
           const i = start + n;
           return levelOpen(s, i)
-            ? `<button data-do="level:${i}" class="${i === now ? 'now' : ''}" aria-label="${t.levelN(n + 1)}">${n + 1}${pips(s.levels[i])}</button>`
+            ? `<button data-do="level:${i}" class="${i === now ? 'now' : ''}" aria-label="${t.levelN(n + 1)}${LEVEL_EVENTS[n] ? `, ${t.levelEvents[LEVEL_EVENTS[n]!]}` : ''}">${LEVEL_EVENTS[n] ? `<small class="ev ${LEVEL_EVENTS[n]}">${t.levelEvents[LEVEL_EVENTS[n]!]}</small>` : ''}${n + 1}${pips(s.levels[i])}</button>`
             : `<button disabled aria-label="${t.levelN(n + 1)}, ${t.a11y.locked}">${icon.lock}</button>`;
         }).join('')}</div>` : ''}
       </section>`;
@@ -78,16 +82,50 @@ export function journeyScreen(s: Save): string {
     </div></div>`;
 }
 
+export const giftName = (g: Tier): string =>
+  g.pollen ? t.nest.pollen(g.pollen) : g.skin ? t.nest.skin(t.skins[g.skin as keyof typeof t.skins]) : t.nest.trail(t.trails[g.trail as keyof typeof t.trails]);
+
+export function nestScreen(s: Save): string {
+  const next = NEST[s.nestTier];
+  const last = s.nestTier ? NEST[s.nestTier - 1].at : 0;
+  return `${bar(t.nest.title, s)}
+    <div class="page">
+      <canvas id="nest" width="680" height="500" role="img" aria-label="${t.nest.chip(s.nest)}"></canvas>
+      <div class="item"><div><b>${next ? `${t.nest.next}: ${giftName(next)}` : t.nest.full}</b></div><span class="count">${next ? `${num(s.nest)}/${num(next.at)}` : num(s.nest)}</span>
+        ${next ? `<div class="meter"><i style="width:${((s.nest - last) / (next.at - last)) * 100}%"></i></div>` : ''}</div>
+      <p class="hint about">${t.nest.about}</p>
+      <div class="list">${NEST.map((g, k) => `<div class="item ${k < s.nestTier ? 'done' : ''}"><b>${giftName(g)}</b><span class="count">${k < s.nestTier ? icon.check : `<span class="ic">${icon.chick}${g.at}</span>`}</span></div>`).join('')}</div>
+    </div>${backBar()}`;
+}
+
+const backBar = () => `<div class="panel foot"><button class="btn alt wide" data-do="tab:play">${icon.back}<span>${t.back}</span></button></div>`;
+
+export function duelScreen(s: Save): string {
+  return `${bar(t.duel.title, s)}
+    <div class="page">
+      <p class="about">${t.duel.about}</p>
+      <button class="btn wide" data-do="duel-new">${icon.play}<span>${t.duel.start}</span></button>
+      ${s.duel ? `<div class="item rival"><b>${t.duel.rival(num(s.duel.tape.score))}</b><button class="btn hot wide" data-do="duel-retry"><span>${t.duel.retry}</span></button></div>` : ''}
+      <h2><label for="code">${t.duel.paste}</label></h2>
+      <textarea id="code" rows="3" placeholder="${t.duel.placeholder}" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+      <button class="btn alt wide" data-do="duel-accept"><span>${t.duel.accept}</span></button>
+    </div>${backBar()}`;
+}
+
+/** For phones where neither sharing nor copying works. */
+export const textSheet = (text: string) => `<div class="sheet" role="dialog" aria-modal="true"><h2>${t.share.button}</h2><p class="hint">${t.share.manual}</p>
+  <textarea rows="6" readonly>${text}</textarea><button class="btn wide" data-do="close-text"><span>${t.close}</span></button></div>`;
+
 export function mothsScreen(s: Save): string {
   const shown = (k: { pack?: string }) => !k.pack || shopSupported || s.owned.includes(k.pack);
-  const tag = (owned: boolean, worn: boolean, price: number, needStars?: number, pack?: ProductId) =>
-    worn ? t.worn : owned ? t.wear : pack ? `<span class="ic">${icon.gift}${t.shop.pack}</span>` : needStars !== undefined ? `<span class="ic">${icon.star}${needStars}</span>` : pollen(price);
+  const tag = (owned: boolean, worn: boolean, price: number, needStars?: number, pack?: ProductId, nest?: number) =>
+    worn ? t.worn : owned ? t.wear : pack ? `<span class="ic">${icon.gift}${t.shop.pack}</span>` : nest ? `<span class="ic">${icon.chick}${nest}</span>` : needStars !== undefined ? `<span class="ic">${icon.star}${needStars}</span>` : pollen(price);
   return `${bar(t.tabs.moths, s)}
     <div class="page">
       <h2>${t.shelfSkins}</h2>
-      <div class="shelf">${SKINS.filter(shown).map((k) => `<button data-do="skin:${k.id}" class="${s.skin === k.id ? 'worn' : ''}"><canvas data-skin="${k.id}" width="156" height="156"></canvas>${t.skins[k.id as keyof typeof t.skins]}<span class="tag">${tag(has(s, 'skins', k.id), s.skin === k.id, k.price, k.stars, k.pack)}</span></button>`).join('')}</div>
+      <div class="shelf">${SKINS.filter(shown).map((k) => `<button data-do="skin:${k.id}" class="${s.skin === k.id ? 'worn' : ''}"><canvas data-skin="${k.id}" width="156" height="156"></canvas>${t.skins[k.id as keyof typeof t.skins]}<span class="tag">${tag(has(s, 'skins', k.id), s.skin === k.id, k.price, k.stars, k.pack, k.nest)}</span></button>`).join('')}</div>
       <h2>${t.shelfTrails}</h2>
-      <div class="shelf">${TRAILS.filter(shown).map((k) => `<button data-do="trail:${k.id}" class="${s.trail === k.id ? 'worn' : ''}"><canvas data-trail="${k.id}" width="156" height="156"></canvas>${t.trails[k.id as keyof typeof t.trails]}<span class="tag">${tag(has(s, 'trails', k.id), s.trail === k.id, k.price, undefined, k.pack)}</span></button>`).join('')}</div>
+      <div class="shelf">${TRAILS.filter(shown).map((k) => `<button data-do="trail:${k.id}" class="${s.trail === k.id ? 'worn' : ''}"><canvas data-trail="${k.id}" width="156" height="156"></canvas>${t.trails[k.id as keyof typeof t.trails]}<span class="tag">${tag(has(s, 'trails', k.id), s.trail === k.id, k.price, undefined, k.pack, k.nest)}</span></button>`).join('')}</div>
       <h2>${t.shelfUpgrades}</h2>
       <div class="list">${(Object.keys(UPGRADES) as UpgradeId[]).map((id) => {
         const { prices } = UPGRADES[id];
@@ -139,14 +177,14 @@ export function settingsScreen(s: Save, version: string): string {
   const seg = (key: string, value: string, opts: [string, string][]) =>
     `<span class="seg">${opts.map(([v, label]) => `<button data-do="set:${key}:${v}" aria-pressed="${v === value}">${label}</button>`).join('')}</span>`;
   const row = (label: string, control: string) => `<div class="opt"><span>${label}</span>${control}</div>`;
-  const sw = (key: 'sound' | 'music' | 'haptics' | 'aim' | 'contrast' | 'motion') =>
+  const sw = (key: 'sound' | 'music' | 'haptics' | 'aim' | 'contrast' | 'motion' | 'ghost') =>
     `<button class="opt" role="switch" aria-checked="${o[key]}" data-do="toggle:${key}"><span>${t.set[key]}</span><span class="switch"></span></button>`;
   return `${bar(t.tabs.settings, s)}
     <div class="page">
       ${row(t.set.language, seg('lang', lang, [['tr', 'Türkçe'], ['en', 'English']]))}
       ${row(t.set.hand, seg('hand', o.hand, [['left', t.set.left], ['right', t.set.right]]))}
       ${row(t.set.pace, seg('pace', o.pace, [['calm', t.set.calm], ['normal', t.set.normal], ['brisk', t.set.brisk]]))}
-      ${sw('sound')}${sw('music')}${sw('haptics')}${sw('aim')}${sw('contrast')}${sw('motion')}
+      ${sw('sound')}${sw('music')}${sw('haptics')}${sw('aim')}${sw('ghost')}${sw('contrast')}${sw('motion')}
       ${adsSupported && !s.owned.includes(PLUS) ? `<button class="opt" role="switch" aria-checked="${s.adsConsent}" data-do="ads-consent"><span>${t.ads.setting}</span><span class="switch"></span></button>` : ''}
       <div class="list" style="margin-top:20px">
         ${shopSupported ? `<button class="btn alt" data-do="restore"><span>${t.shop.restore}</span></button>` : ''}
@@ -206,24 +244,42 @@ export function offerSheet(id: ProductId): string {
       ? `<button class="btn" data-do="buy:${id}"><span>${t.shop.pay(price)}</span></button>` : ''}</div></div>`;
 }
 
-export function resultSheet(r: RunResult, o: Outcome, s: Save, double: number): string {
+/** Extras of a finished flight that only the app knows. */
+export interface After {
+  double: number;
+  ghostBeat: string | null;
+  ghostSaved: boolean;
+  /** The flight can be sent as a duel or a daily result. */
+  share: boolean;
+}
+
+export function resultSheet(r: RunResult, o: Outcome, s: Save, after: After): string {
   const st = r.stats;
+  const { double } = after;
   const failed = r.mode === 'journey' && !r.won;
-  const title = failed ? t.lost : t.won[r.mode];
+  const duel = r.mode === 'duel' && r.rival != null ? Math.sign(st.score - r.rival) : null;
+  const title = failed ? t.lost : duel !== null ? [t.duel.loss, t.duel.tie, t.duel.win][duel + 1] : t.won[r.mode];
   const best = r.mode === 'endless' ? s.best.endless : r.mode === 'daily' ? s.daily.score : r.mode === 'commute' ? s.best.commute[String(r.stops)] ?? 0 : 0;
   const news: string[] = [];
   if (o.worldOpened !== null) news.push(t.worldOpened(t.worlds[WORLDS[o.worldOpened].id as keyof typeof t.worlds][0]));
-  for (const a of o.achievements) news.push(`${t.ach[a.id as keyof typeof t.ach][0]} · +${a.reward}`);
+  // A first win can unlock a pile of these; the buttons must stay in reach.
+  if (o.achievements.length > 2) news.push(t.manyAch(o.achievements.length, num(o.achievements.reduce((n, a) => n + a.reward, 0))));
+  else for (const a of o.achievements) news.push(`${t.ach[a.id as keyof typeof t.ach][0]} · +${a.reward}`);
+  if (st.chicks) news.push(t.nest.came(st.chicks, num(s.nest)));
+  for (const g of o.gifts) news.push(t.nest.gift(giftName(g)));
+  if (after.ghostBeat) news.push(t.ghostBeat(after.ghostBeat));
+  else if (after.ghostSaved) news.push(t.ghostSaved);
   if (o.missionsReady) news.push(t.missionReady);
   const hasNext = r.mode === 'journey' && r.won && r.level !== null && r.level + 1 < s.levels.length && levelOpen(s, r.level + 1);
   return `<div class="sheet" role="dialog" aria-modal="true"><h2>${title}</h2>
-    ${failed ? `<p class="hint">${t.lostHint}</p>` : ''}
+    ${failed ? `<p class="hint">${t.lostHint}</p>` : ''}${duel !== null ? `<p class="hint">${t.duel.rival(num(r.rival!))}</p>` : ''}
     <div class="big"><span class="num">${num(st.score)}</span>${o.record && st.score > 0 ? `<em>${t.newBest}</em>` : best ? `<span class="hint">${t.best} ${num(best)}</span>` : ''}</div>
     ${r.mode === 'journey' ? goalList(o.mask, pollenGoal(r.coursePollen)) : ''}
     <div class="facts"><div><b>${num(st.pollen)}</b>${t.pollen}</div><div><b>${num(st.perfects)}</b>${t.perfect}</div><div><b>${num(st.bestFlow)}</b>${t.bestFlow}</div></div>
     ${o.bonus ? `<div class="hint">${t.bonus(o.bonus)}</div>` : ''}
     ${o.doubled ? `<div class="hint">${t.ads.doubled(o.doubled)}</div>` : ''}
     ${news.map((n) => `<div class="news">${n}</div>`).join('')}
+    ${after.share ? `<button class="btn ${r.mode === 'duel' ? 'hot' : 'alt'} wide" data-do="share">${icon.share}<span>${r.mode === 'duel' ? t.duel.send : t.share.button}</span></button>` : r.mode === 'duel' ? `<p class="hint">${t.duel.noCode}</p>` : ''}
     ${double ? `<button class="btn alt wide" data-do="double-ad">${icon.ad}<span>${t.ads.double(double)}</span></button>` : ''}
     <div class="pair"><button class="btn alt" data-do="home"><span>${t.home}</span></button>${hasNext
       ? `<button class="btn" data-do="level:${r.level! + 1}">${icon.play}<span>${t.next}</span></button>`

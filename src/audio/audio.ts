@@ -9,7 +9,13 @@ const SCALES = [
   { root: 233.08, steps: [0, 2, 4, 7, 11] },
 ];
 
-export type Sfx = 'launch' | 'perfect' | 'pollen' | 'power' | 'hurt' | 'station' | 'win' | 'lose' | 'flip' | 'bounce' | 'tap' | 'buy';
+/**
+ * One bar of frame drum per world, in the metres of the region: D = düm (centre), t = tek (rim),
+ * k = a softer tek. Garden 4/4, bazaar 9/8, harbour 6/8, highland 7/8, dawn 10/8.
+ */
+const RHYTHMS = ['D.k.t.kk', 'D.t.D.tkt', 'D.kt.k', 'D..t.t.', 'D..t.DD.t.'];
+
+export type Sfx = 'launch' | 'perfect' | 'pollen' | 'power' | 'hurt' | 'station' | 'win' | 'lose' | 'flip' | 'bounce' | 'tap' | 'buy' | 'flap' | 'glow' | 'owl' | 'dark' | 'fair' | 'chick' | 'home';
 
 class Sound {
   private ctx: AudioContext | null = null;
@@ -20,6 +26,9 @@ class Sound {
   private beat = 0;
   private world = 0;
   private calm = false;
+  private drive = 0;
+  private tick = 0;
+  private noise!: AudioBuffer;
   private on = { sound: true, music: true };
   private pollenRun = 0;
   private pollenAt = 0;
@@ -35,6 +44,9 @@ class Sound {
         this.music = this.ctx.createGain();
         this.fx.connect(out);
         this.music.connect(out);
+        this.noise = this.ctx.createBuffer(1, 4096, this.ctx.sampleRate);
+        const wave = this.noise.getChannelData(0);
+        for (let i = 0; i < wave.length; i++) wave[i] = (Math.random() * 2 - 1) * (1 - i / wave.length);
         this.apply();
         this.nextAt = this.ctx.currentTime + 0.1;
         this.timer = window.setInterval(() => this.schedule(), 200);
@@ -67,6 +79,11 @@ class Sound {
 
   setWorld(w: number): void {
     this.world = w;
+  }
+
+  /** 0 = pads only, 3 = the whole drum. Follows how well the flight is going. */
+  setDrive(drive: number): void {
+    this.drive = drive;
   }
 
   /** Quieter music behind menus and pauses. */
@@ -140,6 +157,13 @@ class Sound {
       case 'flip': this.tone(660, t, 0.07, 0.1, 'square', fx, 0.7); break;
       case 'bounce': this.tone(1500, t, 0.09, 0.16, 'sine', fx, 0.8); break;
       case 'tap': this.tone(520, t, 0.06, 0.12, 'triangle', fx, 1.2); break;
+      case 'flap': this.tone(300, t, 0.09, 0.2, 'triangle', fx, 2.2); this.tone(380, t + 0.09, 0.12, 0.2, 'triangle', fx, 2.2); break;
+      case 'glow': [0, 2, 4, 5, 7, 9].forEach((d, k) => this.bell(this.freq(d, 1), t + k * 0.05, 0.2, 0.9)); break;
+      case 'owl': this.tone(330, t, 0.22, 0.34, 'sine', fx, 0.86); this.tone(300, t + 0.34, 0.6, 0.38, 'sine', fx, 0.78); break;
+      case 'dark': this.tone(240, t, 0.7, 0.24, 'sawtooth', fx, 0.2); break;
+      case 'fair': [0, 4, 7, 4, 9].forEach((d, k) => this.tone(this.freq(d, 1), t + k * 0.09, 0.2, 0.2, 'triangle', fx)); break;
+      case 'chick': this.tone(1300, t, 0.07, 0.16, 'sine', fx, 1.4); this.tone(1700, t + 0.09, 0.08, 0.16, 'sine', fx, 1.3); break;
+      case 'home': [5, 7, 9, 10].forEach((d, k) => this.tone(this.freq(d, 1), t + 0.25 + k * 0.07, 0.16, 0.18, 'sine', fx, 1.1)); break;
       case 'buy': [0, 4, 7].forEach((d, k) => this.bell(this.freq(d, 1), t + k * 0.07, 0.26)); break;
     }
   }
@@ -149,10 +173,35 @@ class Sound {
     if (!ctx || ctx.state !== 'running') return;
     if (this.nextAt < ctx.currentTime) this.nextAt = ctx.currentTime + 0.05;
     while (this.nextAt < ctx.currentTime + 0.5) {
-      if (this.on.music) this.bar(this.nextAt, this.beat);
-      this.beat++;
-      this.nextAt += 0.36;
+      if (this.on.music) {
+        if (this.tick % 2 === 0) this.bar(this.nextAt, this.beat++);
+        if (this.drive && !this.calm) this.drum(this.nextAt, this.tick);
+      }
+      this.tick++;
+      this.nextAt += 0.18;
     }
+  }
+
+  private drum(at: number, n: number): void {
+    const bar = RHYTHMS[this.world];
+    const hit = bar[n % bar.length];
+    const loud = 0.5 + this.drive * 0.25;
+    if (hit === 'D') this.tone(112, at, 0.26, 0.62 * loud, 'sine', this.music, 0.45);
+    else if ((hit === 't' && this.drive > 1) || (hit === 'k' && this.drive > 2)) this.rim(at, (hit === 't' ? 0.5 : 0.22) * loud);
+  }
+
+  private rim(at: number, vol: number): void {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    const band = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    src.buffer = this.noise;
+    band.type = 'bandpass';
+    band.frequency.value = 2300;
+    band.Q.value = 1.4;
+    g.gain.value = vol;
+    src.connect(band).connect(g).connect(this.music);
+    src.start(at);
   }
 
   /** A slow pad with sparse plucks; the pattern drifts because its cycles have different lengths. */

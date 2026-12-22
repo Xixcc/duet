@@ -31,7 +31,7 @@ const out = await page.evaluate(async () => {
   // Stop the page's own loop; frames are stepped by hand so only our work is timed.
   window.requestAnimationFrame = () => 0;
   await new Promise((r) => setTimeout(r, 200));
-  for (const [name, level] of [['frame, garden', 0], ['frame, dawn', 59]]) {
+  for (const [name, level] of [['frame, garden', 0], ['frame, fair', 41], ['frame, dark', 56], ['frame, owl', 59]]) {
     app.save.levels.fill(1);
     app.act(`level:${level}`);
     app.phase = 'flight';

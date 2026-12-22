@@ -1,10 +1,13 @@
 import { Rng } from './rng';
 import { W, type CourseSpec, type Gap, type Hazard, type Item, type ItemKind, type Lantern, type LanternKind } from './types';
-import { WORLDS } from './worlds';
-import { openWindow } from './flight';
+import { WORLDS, eventAt } from './worlds';
+import { launchBody, openWindow, trace, type FlightMap } from './flight';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Ids of extras start here. They have their own dice, so older saved flights keep their layout. */
+export const EXTRA_ID = 1e6;
 
 /**
  * Lazily generated, deterministic sequence of lanterns. Every gap is checked with the
@@ -77,6 +80,7 @@ export class Course {
         this.addPollen(from, to, gap);
         this.lanterns.push(to);
         this.gaps.push(gap);
+        if (!this.spec.plain) this.addExtras(from, to, gap);
         return;
       }
     }
@@ -129,6 +133,47 @@ export class Course {
     const windOdds = m === 'windy' ? 0.7 : rules.wind;
     const wind = i >= 2 && rng.chance(windOdds) ? (rng.chance(0.5) ? 1 : -1) * rng.range(110, lerp(190, 300, d)) * (1 - ease) : 0;
     return { items: [], hazards, wind, yBottom: from.y, yTop: to.y };
+  }
+
+  private addExtras(from: Lantern, to: Lantern, gap: Gap): void {
+    const i = to.i;
+    const rng = new Rng((this.spec.seed ^ Math.imul(i, 0x9e3779b1)) >>> 0);
+    const event = eventAt(this.spec, i);
+    let id = EXTRA_ID + i * 40;
+    const put = (kind: ItemKind, x: number, y: number) => gap.items.push({ id: id++, kind, x, y, host: -1, ox: 0, oy: 0 });
+    if (i > 3 && rng.chance(event === 'dark' ? 0.4 : 0.2)) {
+      const spot = this.chickSpot(from, to, gap, rng);
+      if (spot) put('chick', spot[0], spot[1]);
+    }
+    if (event === 'fair') {
+      // A shower of pollen across the whole gap: any way over picks some up.
+      for (let k = 0; k < 7; k++) {
+        const x = rng.range(34, W - 34);
+        const y = lerp(from.y - from.r, to.y + to.r, rng.range(0.05, 0.95));
+        if (gap.hazards.every((h) => h.kind !== 'web' || Math.hypot(h.x - x, h.y - y) > h.r + 14)) put('pollen', x, y);
+      }
+    }
+  }
+
+  /** Off the easy line, but always on a line that also reaches the next lantern. */
+  private chickSpot(from: Lantern, to: Lantern, gap: Gap, rng: Rng): [number, number] | null {
+    const n = this.lanterns.length;
+    const map: FlightMap = { lanterns: this.lanterns.slice(n - 2), gaps: [{ ...gap, hazards: gap.hazards.filter((h) => h.kind === 'web') }] };
+    const lines: [number, number][] = [];
+    for (const dir of [1, -1]) {
+      for (let k = 0; k < 24; k++) {
+        const path: number[] = [];
+        const b = launchBody(from.x, from.y, from.r, (k / 24) * Math.PI * 2, dir);
+        if (b.vy > 160) continue;
+        const e = trace(map, b, 0, 0, 0.85, path, 1 / 60);
+        const at = (path.length >> 2) * 2;
+        if (e.type === 'catch' && e.lantern === to && path.length > 6) lines.push([path[at], path[at + 1]]);
+      }
+    }
+    if (lines.length < 3) return null;
+    lines.sort((a, b) => a[0] - b[0]);
+    // Second from the edge of what is possible, so there is a little room on both sides.
+    return lines[rng.chance(0.5) ? 1 : lines.length - 2];
   }
 
   private addPollen(from: Lantern, to: Lantern, gap: Gap): void {

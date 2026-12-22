@@ -16,10 +16,16 @@
 > • Başını kaldırman gerekirse kaldır: oyun her fenerde kaydeder.
 > • İnternet gerekmez.
 >
+> GECE CANLI
+> • Havada dokun, kanat çırp, ıskaladığın fenere dön
+> • İyi uç, parılda; yavruları peşine takıp yuvalarına götür
+> • Baykuştan kaç, elektrik kesintisinde yolunu bul, şenlikte polen topla
+> • Arkadaşına düello kodu gönder: aynı yolda senin gölgenle yarışsın
+>
 > KEŞFET
 > • Bahçe, Çarşı, İskele, Yayla ve Şafak'ta 60 bölüm
 > • Bitmeyen Sonsuz modu ve her gün yenilenen Günün uçuşu
-> • 10 pervane, 6 iz, görevler ve başarımlar
+> • 12 pervane, 8 iz, görevler ve başarımlar
 >
 > Kendiliğinden açılan reklam yok. İstersen ödül için reklam izlersin. İsteğe bağlı, bir kez ödenen iki paket var; rastgele kutu ve abonelik yok.
 
@@ -39,9 +45,15 @@
 > • Look up whenever you need to: the game saves at every lantern.
 > • No internet needed.
 >
+> A LIVING NIGHT
+> • Tap in mid-air to beat your wings and turn back to a lantern
+> • Fly well and shine; lead little moths home to their nest
+> • Outrun the owl, cross a blackout, gather pollen at the fair
+> • Send a friend a duel code: they race your shadow on the same course
+>
 > EXPLORE
 > • 60 levels across Garden, Bazaar, Harbor, Highland and Dawn
 > • An Endless mode and a Daily flight that changes every day
-> • 10 moths, 6 trails, missions and achievements
+> • 12 moths, 8 trails, missions and achievements
 >
 > No ads that open by themselves; watch one for a reward only if you want to. Two optional one-time packs, no loot boxes, no subscription.

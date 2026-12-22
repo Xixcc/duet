@@ -2,7 +2,7 @@ import type { RunStats } from '../core/sim';
 import type { Mode } from '../core/types';
 import { LEVELS_PER_WORLD } from '../core/worlds';
 import { PLUS } from '../monetize/config';
-import { SKINS, TRAILS, UPGRADES, type UpgradeId } from './catalog';
+import { NEST, SKINS, TRAILS, UPGRADES, type Tier, type UpgradeId } from './catalog';
 import { has, totalStars, worldOpen, type Save } from './save';
 
 export interface RunResult {
@@ -14,9 +14,13 @@ export interface RunResult {
   level: number | null;
   stops: number | null;
   day: string | null;
+  /** Highest lantern lit. */
+  reached?: number;
+  /** Score to beat in a duel. */
+  rival?: number | null;
 }
 
-type Metric = 'hops' | 'pollen' | 'perfects' | 'skips' | 'stations' | 'flow' | 'wins' | 'commutes' | 'cleanWins' | 'endlessScore';
+type Metric = 'hops' | 'pollen' | 'perfects' | 'skips' | 'stations' | 'flow' | 'wins' | 'commutes' | 'cleanWins' | 'endlessScore' | 'chicks' | 'glows';
 
 export interface Mission {
   id: string;
@@ -42,6 +46,9 @@ export const MISSIONS: Mission[] = [
   { id: 'flow16', metric: 'flow', goal: 16, reward: 120, single: true },
   { id: 'win3', metric: 'wins', goal: 3, reward: 60 },
   { id: 'clean2', metric: 'cleanWins', goal: 2, reward: 80 },
+  { id: 'chick4', metric: 'chicks', goal: 4, reward: 50 },
+  { id: 'chick12', metric: 'chicks', goal: 12, reward: 120 },
+  { id: 'glow2', metric: 'glows', goal: 2, reward: 70 },
   { id: 'commute1', metric: 'commutes', goal: 1, reward: 40 },
   { id: 'commute3', metric: 'commutes', goal: 3, reward: 90 },
   { id: 'endless500', metric: 'endlessScore', goal: 500, reward: 60, single: true },
@@ -97,8 +104,26 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'line', reward: 200, goal: 100, value: (s) => s.totals.stations },
   { id: 'streak7', reward: 200, goal: 7, value: (s) => s.daily.streak },
   { id: 'endless3000', reward: 200, goal: 3000, value: (s) => s.best.endless },
+  { id: 'nest30', reward: 150, goal: 30, value: (s) => s.nest },
+  { id: 'glow25', reward: 150, goal: 25, value: (s) => s.totals.glows },
+  { id: 'owls', reward: 200, goal: 5, value: (s) => [11, 23, 35, 47, 59].filter((i) => s.levels[i] & 1).length },
+  { id: 'duel', reward: 100, goal: 1, value: (s) => s.totals.duels },
   { id: 'closet', reward: 150, goal: 5, value: (s) => s.skins.length },
 ];
+
+/** Moves chicks into the nest and hands over whatever that opens. */
+export function settleChicks(s: Save, count: number): Tier[] {
+  s.nest += count;
+  const won: Tier[] = [];
+  while (s.nestTier < NEST.length && s.nest >= NEST[s.nestTier].at) {
+    const gift = NEST[s.nestTier++];
+    s.pollen += gift.pollen ?? 0;
+    if (gift.skin && !s.skins.includes(gift.skin)) s.skins.push(gift.skin);
+    if (gift.trail && !s.trails.includes(gift.trail)) s.trails.push(gift.trail);
+    won.push(gift);
+  }
+  return won;
+}
 
 export function collectAchievements(s: Save): Achievement[] {
   const won = ACHIEVEMENTS.filter((a) => !s.achievements.includes(a.id) && a.value(s) >= a.goal);
@@ -121,6 +146,7 @@ export interface Outcome {
   /** The flight's pollen a second time, from Pervane Artı. */
   doubled: number;
   achievements: Achievement[];
+  gifts: Tier[];
   missionsReady: number;
   worldOpened: number | null;
 }
@@ -134,7 +160,7 @@ function dayBefore(day: string): string {
 
 export function applyRun(s: Save, r: RunResult): Outcome {
   const { stats } = r;
-  const out: Outcome = { mask: 0, newStars: 0, record: false, bonus: 0, doubled: 0, achievements: [], missionsReady: 0, worldOpened: null };
+  const out: Outcome = { mask: 0, newStars: 0, record: false, bonus: 0, doubled: 0, achievements: [], gifts: [], missionsReady: 0, worldOpened: null };
   const openBefore = [0, 1, 2, 3, 4].filter((w) => worldOpen(s, w)).length;
   s.run = null;
   s.pending = null;
@@ -149,6 +175,8 @@ export function applyRun(s: Save, r: RunResult): Outcome {
   t.skips += stats.skips;
   t.stations += stats.stations;
   t.time += stats.time;
+  t.glows += stats.glows ?? 0;
+  out.gifts = settleChicks(s, stats.chicks ?? 0);
   t.bestFlow = Math.max(t.bestFlow, stats.bestFlow);
 
   if (r.mode === 'journey' && r.level !== null && r.won) {
@@ -167,6 +195,9 @@ export function applyRun(s: Save, r: RunResult): Outcome {
   } else if (r.mode === 'endless') {
     out.record = stats.score > s.best.endless;
     s.best.endless = Math.max(s.best.endless, stats.score);
+    s.best.endlessAt = Math.max(s.best.endlessAt, r.reached ?? 0);
+  } else if (r.mode === 'duel') {
+    if (r.rival != null && stats.score > r.rival) t.duels++;
   } else if (r.mode === 'daily' && r.day) {
     if (s.daily.day !== r.day) {
       s.daily = { day: r.day, score: 0, streak: s.daily.day === dayBefore(r.day) ? s.daily.streak + 1 : 1, rewarded: false };
@@ -187,6 +218,7 @@ export function applyRun(s: Save, r: RunResult): Outcome {
     flow: stats.bestFlow, wins: r.mode === 'journey' && r.won ? 1 : 0,
     cleanWins: r.mode === 'journey' && r.won && stats.losses === 0 ? 1 : 0,
     commutes: r.mode === 'commute' && r.won ? 1 : 0, endlessScore: r.mode === 'endless' ? stats.score : 0,
+    chicks: stats.chicks ?? 0, glows: stats.glows ?? 0,
   };
   for (const m of s.missions) {
     const def = missionById(m.id);
@@ -214,7 +246,7 @@ export function buy(s: Save, shelf: Shelf, id: string): boolean {
     pick();
     return true;
   }
-  if (def.pack) return false;
+  if (def.pack || def.nest) return false;
   const stars = 'stars' in def ? def.stars : undefined;
   if (stars !== undefined ? totalStars(s) < stars : s.pollen < def.price) return false;
   if (stars === undefined) s.pollen -= def.price;

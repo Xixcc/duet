@@ -2,6 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
+import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar } from '@capacitor/status-bar';
 
@@ -26,6 +27,25 @@ export const storage = {
     }
   },
 };
+
+/** Opens the phone's share sheet; copies instead where there is none. */
+export async function shareText(text: string): Promise<'shared' | 'copied' | 'failed'> {
+  try {
+    if (isNative) await Share.share({ text });
+    else if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text });
+    else throw new Error('no share sheet');
+    return 'shared';
+  } catch (e) {
+    // Closing the share sheet is not a failure.
+    if (/cancel|abort/i.test(`${(e as Error).name} ${(e as Error).message}`)) return 'shared';
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}
 
 export type Buzz = 'light' | 'medium' | 'heavy' | 'success' | 'error';
 let hapticsOn = true;

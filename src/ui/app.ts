@@ -1,18 +1,21 @@
 import { sound } from '../audio/audio';
 import { Autopilot } from '../core/autopilot';
-import { lanternX, Sim, type SimEvent } from '../core/sim';
+import { trace } from '../core/flight';
+import { duelCode, Ghost, newDuel, readDuel, tapeOf, type Tape } from '../core/ghost';
+import { DT, lanternX, Sim, type SimEvent } from '../core/sim';
 import type { CourseSpec, Mode } from '../core/types';
 import { prepareAd, adsPossible, showAd } from '../monetize/ads';
 import { PLUS, type ProductId } from '../monetize/config';
 import { fake } from '../monetize/fake';
 import { loadPrices, onPurchasesChanged, ownedProducts, purchase, restore, shopSupported } from '../monetize/store';
 import { commuteSpec, dailySpec, dayKey, endlessSpec, levelSpec, WORLDS } from '../core/worlds';
-import { deviceLang, num, setLang, t } from '../i18n';
+import { deviceLang, num, num1, setLang, t } from '../i18n';
 import { SKINS, TRAILS, UPGRADES, type UpgradeId } from '../meta/catalog';
-import { applyRun, buy, buyUpgrade, claimMission, collectAchievements, fillMissions, pollenGoal, type RunResult } from '../meta/progress';
+import { applyRun, buy, buyUpgrade, claimMission, collectAchievements, fillMissions, pollenGoal, settleChicks, type RunResult } from '../meta/progress';
 import { freshSave, has, levelOpen, parseSave, setOwned, type Save } from '../meta/save';
-import { appVersion, buzz, minimizeApp, onLifecycle, ready, setHaptics, storage } from '../platform/native';
+import { appVersion, buzz, minimizeApp, onLifecycle, ready, setHaptics, shareText, storage } from '../platform/native';
 import { drawMoth } from '../render/moth';
+import { drawNest, NEST_W } from '../render/nest';
 import { Pacer } from '../render/pacer';
 import { Renderer } from '../render/renderer';
 import { lampColor } from '../render/lanterns';
@@ -20,6 +23,7 @@ import { icon } from './icons';
 import * as ui from './screens';
 
 const KEY = 'pervane-save';
+const GHOSTS = 'pervane-ghosts';
 const REVIVE_PRICE = 60;
 /** Below this, watching an ad to double the pollen is not worth anyone's time. */
 const DOUBLE_MIN = 5;
@@ -33,7 +37,11 @@ interface Run {
   level: number | null;
   stops: number | null;
   day: string | null;
+  /** Duels only. */
+  seed?: number;
 }
+
+type Page = ui.Tab | 'journey' | 'nest' | 'duel';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -44,7 +52,7 @@ export class App {
   private run: Run | null = null;
   private view!: Renderer;
   private pilot: Autopilot | null = null;
-  private tab: ui.Tab | 'journey' = 'play';
+  private tab: Page = 'play';
   private version = '1.0.0';
   private last = 0;
   private pacer = new Pacer((navigator as { deviceMemory?: number }).deviceMemory! <= 2 ? 1 : 0);
@@ -58,12 +66,25 @@ export class App {
   private endTimer = 0;
   private coursePollen = 0;
   private double = 0;
+  /** Fastest finished flight of each level. */
+  private ghosts: Record<string, Tape> = {};
+  private ghost: Ghost | null = null;
+  private shareable = '';
+  private sheetBefore = '';
+  /** The wing beat is taught at the first real miss: time nearly stops until the player taps. */
+  private lesson = 0;
+  private clock = 0;
   private busy = false;
   private answer: ((yes: boolean) => void) | null = null;
   readonly fake = fake;
 
   async start(): Promise<void> {
     this.save = parseSave(await storage.get(KEY));
+    try {
+      this.ghosts = JSON.parse((await storage.get(GHOSTS)) ?? '{}') ?? {};
+    } catch {
+      this.ghosts = {};
+    }
     fillMissions(this.save);
     if (this.save.pending) {
       applyRun(this.save, this.save.pending);
@@ -96,9 +117,14 @@ export class App {
     this.last = ts;
     // Coming back from a break, time picks up gently so the eyes can catch up.
     this.ease = Math.min(1, this.ease + dt / 0.9);
-    const pace = PACE[this.save.settings.pace] * (0.15 + 0.85 * this.ease);
+    const pace = PACE[this.save.settings.pace] * (0.15 + 0.85 * this.ease) * this.teachFlap(dt);
+    this.clock += dt;
     if (this.phase === 'flight' || this.phase === 'over') {
       if (this.phase === 'flight') this.sim.update(dt, pace);
+      if (this.ghost) {
+        this.ghost.follow(this.sim.n);
+        this.view.ghost = this.ghost.done || this.sim.mode === 'over' ? null : this.ghost.sim;
+      }
       if (this.tut >= 0) this.stepTutorial(dt);
     } else if (this.phase === 'menu') {
       this.pilot?.step(dt);
@@ -108,7 +134,34 @@ export class App {
     for (const e of this.sim.drain()) this.react(e);
     this.view.frame(this.phase === 'paused' ? 0 : dt, this.phase === 'flight');
     if (this.phase !== 'menu') this.hud();
+    else if (this.tab === 'nest') this.nest();
+    const s = this.sim;
+    sound.setDrive(this.phase !== 'flight' || this.tut >= 0 ? 0 : s.glow || s.night === 'owl' ? 3 : Math.min(3, Math.floor(s.flow / 3)));
   };
+
+  private nest(): void {
+    const cv = document.getElementById('nest') as HTMLCanvasElement | null;
+    if (!cv) return;
+    const c = cv.getContext('2d')!;
+    c.setTransform(cv.width / NEST_W, 0, 0, cv.width / NEST_W, 0, 0);
+    drawNest(c, this.save.nest, this.look().motion ? this.clock : 1);
+  }
+
+  private teachFlap(dt: number): number {
+    if (!this.lesson) return 1;
+    const s = this.sim;
+    if (this.phase !== 'flight') return 1;
+    if (s.mode !== 'fly' || s.flapped || this.lesson > 5) {
+      if (s.flapped) this.save.hints.push('flap');
+      this.lesson = 0;
+      this.tip('');
+      return 1;
+    }
+    if (s.body!.age < 0.2) return 1;
+    if (this.lesson === 1) this.tip(t.hints.flap);
+    this.lesson += dt;
+    return 0.03;
+  }
 
   private react(e: SimEvent): void {
     const s = this.sim;
@@ -119,6 +172,7 @@ export class App {
         if (!quiet) {
           sound.play('launch');
           buzz('light');
+          if (this.tut < 0 && s.wings >= 1 && !this.save.hints.includes('flap') && trace(s.course, { ...s.body! }, s.at, s.t).type === 'lost') this.lesson = 1;
         }
         break;
       case 'catch': {
@@ -136,6 +190,13 @@ export class App {
           sound.play('perfect');
         }
         if (e.forward && e.flow > 0 && e.flow % 4 === 0 && e.flow <= 16) v.popup(t.pop.flow(s.multiplier), x, y - 56, true);
+        if (this.view.mark && s.best >= this.view.mark.at) {
+          this.view.mark = null;
+          v.popup(t.pop.record, x, y - 84, true);
+          v.burst(x, y, '#ffd166', 18, 160);
+          sound.play('fair');
+          buzz('success');
+        }
         this.checkpoint();
         this.hint();
         break;
@@ -148,7 +209,7 @@ export class App {
           v.burst(e.x, e.y, '#ffffff', 14);
           if (!quiet) {
             v.popup(t.pop[e.item.kind], e.x, e.y, true);
-            sound.play('power');
+            sound.play(e.item.kind === 'chick' ? 'chick' : 'power');
             buzz('medium');
           }
         }
@@ -159,8 +220,12 @@ export class App {
         v.jolt();
         sound.play('hurt');
         buzz(e.shielded ? 'medium' : 'error');
-        if (e.shielded) v.popup(t.pop.saved, s.x, s.y);
+        if (e.shielded) v.popup(s.glow ? t.pop.burnt : t.pop.saved, s.x, s.y);
         else if (e.cause === 'dark') v.popup(t.pop.dark, s.x, s.y);
+        else if (e.cause === 'owl') {
+          v.popup(t.pop.caught, s.x, s.y, true);
+          sound.play('owl');
+        }
         if (this.tut >= 0) this.tip(t.tut.miss);
         break;
       case 'bounce':
@@ -179,6 +244,34 @@ export class App {
         sound.play('station');
         buzz('success');
         break;
+      case 'flap':
+        v.burst(s.x, s.y, '#bfe6ff', 14, 120);
+        v.ring(s.x, s.y, '#bfe6ff', 26);
+        if (quiet) break;
+        sound.play('flap');
+        buzz('medium');
+        break;
+      case 'glow':
+        if (quiet || !e.on) break;
+        v.popup(t.pop.glow, s.x, s.y - 78, true);
+        v.burst(s.x, s.y, '#ffd166', 26, 190);
+        v.ring(s.x, s.y, '#ffd166', 70);
+        sound.play('glow');
+        buzz('success');
+        break;
+      case 'night':
+        if (!quiet) this.announce();
+        break;
+      case 'deliver':
+        v.flyAway(e.count, true);
+        if (quiet) break;
+        v.popup(t.pop.deliver(e.count), s.x, s.y - 44, true);
+        sound.play('home');
+        break;
+      case 'scatter':
+        v.flyAway(e.count, false);
+        if (!quiet) v.popup(t.pop.scatter(e.count), s.x, s.y);
+        break;
       case 'rescue':
         if (!quiet) v.popup(t.pop.rescue, 180, s.lantern.y - 40, true);
         break;
@@ -193,6 +286,12 @@ export class App {
   private perks() {
     const u = this.save.upgrades;
     return { magnet: UPGRADES.magnet.values[u.magnet], focus: UPGRADES.focus.values[u.focus], lives: UPGRADES.lives.values[u.lives] };
+  }
+
+  private announce(): void {
+    const { night, lantern } = this.sim;
+    this.view.popup(night === 'owl' ? t.pop.owl : night === 'dark' ? t.pop.darkness : night === 'fair' ? t.pop.fair : t.pop.quiet, 180, lantern.y - 100, true);
+    if (night) sound.play(night);
   }
 
   private begin(run: Run, sim: Sim, fresh = true): void {
@@ -210,6 +309,16 @@ export class App {
     }
     this.view.anchor = 0.62;
     this.view.attach(sim);
+    this.lesson = 0;
+    $('toast').classList.remove('on');
+    this.ghost = null;
+    if (fresh) {
+      const rival = run.mode === 'duel' ? this.rival(run) : run.level !== null && this.save.settings.ghost ? this.ghosts[run.level] : null;
+      if (rival) this.ghost = new Ghost(sim, rival);
+    }
+    const { endlessAt } = this.save.best;
+    if (run.mode === 'endless' && endlessAt > 5 && sim.best < endlessAt) this.view.mark = { at: endlessAt, text: t.pop.recordHere };
+    if (sim.night) this.announce();
     sound.setWorld(sim.lantern.world);
     sound.setCalm(false);
     $('screen').innerHTML = '';
@@ -220,6 +329,7 @@ export class App {
       if (run.level !== null) this.tip(`${t.levelN((run.level % 12) + 1)} · ${t.starPollen(pollenGoal(this.coursePollen))}`, 2600);
       else if (run.mode === 'daily') this.tip(t.dailyHint(t.mutators[sim.course.spec.mutator!]), 2600);
       else if (run.mode === 'commute') this.tip(t.commuteHint, 3600);
+      else if (run.mode === 'duel' && this.ghost) this.tip(t.duel.rival(num(this.rival(run)!.score)), 2600);
       this.checkpoint();
     }
     window.setTimeout(() => this.hint(), fresh ? 2900 : 300);
@@ -227,8 +337,15 @@ export class App {
 
   private launchMode(run: Run): void {
     // Starting something new replaces an unfinished flight, but its pollen is not lost.
-    if (this.save.run) this.save.pollen += this.save.run.snapshot.stats.pollen;
+    if (this.save.run) {
+      this.save.pollen += this.save.run.snapshot.stats.pollen;
+      settleChicks(this.save, this.save.run.snapshot.stats.chicks ?? 0);
+    }
     this.save.run = null;
+    if (run.mode === 'duel') {
+      this.begin(run, newDuel(run.seed!));
+      return;
+    }
     let spec: CourseSpec;
     const seed = Math.floor(Math.random() * 2 ** 31);
     if (run.mode === 'journey') spec = levelSpec(run.level!);
@@ -236,6 +353,24 @@ export class App {
     else if (run.mode === 'daily') spec = dailySpec(run.day!);
     else spec = endlessSpec(seed);
     this.begin(run, new Sim(spec, this.perks()));
+  }
+
+  private rival(run: Run): Tape | null {
+    const { duel } = this.save;
+    return run.mode === 'duel' && duel && duel.seed === run.seed ? duel.tape : null;
+  }
+
+  private startDuel(seed: number): void {
+    this.launchMode({ mode: 'duel', level: null, stops: null, day: null, seed });
+  }
+
+  private async share(): Promise<void> {
+    const r = await shareText(this.shareable);
+    if (r === 'copied') this.toast(t.share.copied);
+    if (r !== 'failed') return;
+    this.sheetBefore = $('sheet').innerHTML;
+    this.sheet(ui.textSheet(this.shareable));
+    $('sheet').querySelector('textarea')?.select();
   }
 
   // ---------------------------------------------------------------- shop and ads
@@ -321,7 +456,7 @@ export class App {
   }
 
   private startTutorial(): void {
-    const sim = new Sim({ ...levelSpec(0), lives: 99, seed: 4242, difficulty: 0, length: Infinity });
+    const sim = new Sim({ ...levelSpec(0), lives: 99, seed: 4242, difficulty: 0, length: Infinity, plain: true });
     this.begin({ mode: 'journey', level: null, stops: null, day: null }, sim, false);
     this.tut = 0;
     this.tutHeld = 0;
@@ -378,7 +513,7 @@ export class App {
       this.showMenu('play');
       return;
     }
-    this.begin({ mode: r.snapshot.spec.mode, level: r.level, stops: r.stops, day: r.day }, sim, false);
+    this.begin({ mode: r.snapshot.spec.mode, level: r.level, stops: r.stops, day: r.day, seed: r.snapshot.spec.seed }, sim, false);
   }
 
   private pause(): void {
@@ -425,7 +560,10 @@ export class App {
   }
 
   private result(won: boolean): RunResult {
-    return { ...this.run!, won, stats: this.sim.stats, coursePollen: this.coursePollen };
+    return {
+      ...this.run!, won, stats: this.sim.stats, coursePollen: this.coursePollen, reached: this.sim.best,
+      rival: this.rival(this.run!)?.score ?? null,
+    };
   }
 
   /** Books the run at once; only the sheet waits, so closing the app here loses nothing. */
@@ -433,25 +571,44 @@ export class App {
     const r = this.result(won);
     const out = applyRun(this.save, r);
     this.persist();
+    const tape = tapeOf(this.sim);
+    let ghostBeat: string | null = null;
+    let ghostSaved = false;
+    if (r.level !== null && won && tape) {
+      const old = this.ghosts[r.level];
+      ghostSaved = !old;
+      if (old && tape.steps < old.steps) ghostBeat = num1(Math.max(0.1, (old.steps - tape.steps) * DT));
+      if (!old || ghostBeat) {
+        this.ghosts[r.level] = tape;
+        storage.set(GHOSTS, JSON.stringify(this.ghosts));
+      }
+    }
+    this.shareable = '';
+    // Only whole flights: a duel given up half way would send a code that stops in the air.
+    if (r.mode === 'duel' && tape && this.sim.mode === 'over') this.shareable = t.duel.text(num(r.stats.score), duelCode({ seed: this.run!.seed!, tape }));
+    if (r.mode === 'daily') {
+      const [, m, d] = r.day!.split('-');
+      this.shareable = t.share.daily(`${d}.${m}`, this.sim.best, r.stats.perfects, r.stats.chicks, num(r.stats.score));
+    }
     this.double = this.canAd() && r.stats.pollen >= DOUBLE_MIN ? r.stats.pollen : 0;
     this.phase = 'over';
     clearTimeout(this.endTimer);
     this.endTimer = window.setTimeout(() => {
       sound.setCalm(true);
-      this.sheet(ui.resultSheet(r, out, this.save, this.double));
+      this.sheet(ui.resultSheet(r, out, this.save, { double: this.double, ghostBeat, ghostSaved, share: !!this.shareable }));
     }, delay);
   }
 
   // ---------------------------------------------------------------- menus
 
   private attract(): void {
-    this.sim = new Sim({ ...endlessSpec(Math.floor(Math.random() * 1e6)), world: Math.floor(Math.random() * WORLDS.length), lives: 99 });
+    this.sim = new Sim({ ...endlessSpec(Math.floor(Math.random() * 1e6)), world: Math.floor(Math.random() * WORLDS.length), lives: 99, plain: true });
     this.pilot = new Autopilot(this.sim, () => 0.05, 1.1);
     this.view.anchor = 0.36;
     this.view.attach(this.sim);
   }
 
-  private showMenu(tab: ui.Tab | 'journey'): void {
+  private showMenu(tab: Page): void {
     clearTimeout(this.endTimer);
     if (this.phase !== 'menu' || !this.pilot) {
       this.phase = 'menu';
@@ -475,12 +632,14 @@ export class App {
     el.innerHTML =
       this.tab === 'play' ? ui.homeScreen(s)
       : this.tab === 'journey' ? ui.journeyScreen(s)
+      : this.tab === 'nest' ? ui.nestScreen(s)
+      : this.tab === 'duel' ? ui.duelScreen(s)
       : this.tab === 'moths' ? ui.mothsScreen(s)
       : this.tab === 'goals' ? ui.goalsScreen(s)
       : ui.settingsScreen(s, this.version);
     const page = el.querySelector('.page');
     if (page) page.scrollTop = top;
-    el.querySelectorAll('canvas').forEach((c) => this.thumb(c));
+    el.querySelectorAll<HTMLCanvasElement>('.shelf canvas').forEach((c) => this.thumb(c));
   }
 
   private thumb(cv: HTMLCanvasElement): void {
@@ -541,6 +700,8 @@ export class App {
     const gap = s.course.gaps[s.at];
     if (!next || !gap) return;
     const found: HintKey[] = [];
+    if (s.night) found.push(s.night);
+    if (gap.items.some((i) => i.kind === 'chick')) found.push('chick');
     if (WORLDS[next.world].walls) found.push('walls');
     if (gap.wind) found.push('wind');
     for (const h of gap.hazards) found.push(h.kind);
@@ -553,24 +714,27 @@ export class App {
 
   private buildHud(): void {
     this.hudKey = '';
-    $('hud').innerHTML = `<div class="row"><div class="side lives"></div><div class="score"><span></span><small></small></div><div class="side"></div></div><div class="track"></div>
+    $('hud').innerHTML = `<div class="row"><div class="side"><div class="lives"></div><div class="wings"></div></div><div class="score"><span></span><small></small></div><div class="side"></div></div><div class="track"></div>
       <button class="pause" data-do="pause" aria-label="${t.a11y.pause}">${icon.pause}</button>`;
   }
 
   private hud(): void {
     const s = this.sim;
     const { spec } = s.course;
-    const key = [s.lives, s.stats.score, s.stats.pollen, s.multiplier, s.best].join();
+    const key = [s.lives, s.stats.score, s.stats.pollen, s.multiplier, s.best, s.wings, s.carried, s.glow > 0].join();
     const hud = $('hud');
     if (key === this.hudKey || !hud.firstChild) return;
     this.hudKey = key;
     const q = (sel: string) => hud.querySelector(sel)!;
     const tut = this.tut >= 0;
     const cap = Math.max(spec.lives + s.perks.lives, s.lives);
+    const wing = (i: number) => (s.wings >= i + 1 ? 'on' : s.wings > i ? 'half' : '');
+    q('.score').classList.toggle('shining', s.glow > 0);
+    q('.wings').innerHTML = tut ? '' : [0, 1].map((i) => `<span class="${wing(i)}">${icon.flap}</span>`).join('');
     q('.lives').innerHTML = tut ? '' : Array.from({ length: cap }, (_, i) => `<span class="${i < s.lives ? '' : 'out'}">${icon.light}</span>`).join('');
     q('.score span').textContent = tut ? '' : num(s.stats.score);
     q('.score small').textContent = !tut && s.multiplier > 1 ? `×${s.multiplier}` : '';
-    q('.side:last-child').innerHTML = tut ? '' : `<span class="ic pollen">${icon.pollen}${num(s.stats.pollen)}</span>`;
+    q('.side:last-child').innerHTML = tut ? '' : `<span class="ic pollen">${icon.pollen}${num(s.stats.pollen)}</span>${s.carried ? `<span class="ic flock">${icon.chick}${s.carried}</span>` : ''}`;
     const legs = spec.mode === 'commute' ? spec.length / spec.stationEvery : 1;
     if (tut || !Number.isFinite(spec.length)) return;
     const per = spec.length / legs;
@@ -600,7 +764,10 @@ export class App {
     stage.addEventListener('pointercancel', (e) => {
       if (e.isPrimary) this.sim.cancel();
     });
-    for (const type of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(type, (e) => e.preventDefault());
+    for (const type of ['contextmenu', 'gesturestart', 'dblclick']) {
+      // Pasting a code needs the phone's own long-press menu.
+      document.addEventListener(type, (e) => (e.target as HTMLElement).tagName === 'TEXTAREA' || e.preventDefault());
+    }
 
     $('app').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]');
@@ -613,6 +780,7 @@ export class App {
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      if ((e.target as HTMLElement).tagName === 'TEXTAREA') return;
       if (e.code === 'Space' && this.phase === 'flight') {
         e.preventDefault();
         sound.unlock();
@@ -641,7 +809,8 @@ export class App {
     if (this.phase === 'flight') this.pause();
     else if (this.phase === 'paused') this.act(this.tut >= 0 ? 'unpause' : 'save-exit');
     else if (this.phase === 'over') {
-      if ($('sheet').querySelector('[data-do="finish"]')) this.act('finish');
+      if ($('sheet').querySelector('[data-do="close-text"]')) this.act('close-text');
+      else if ($('sheet').querySelector('[data-do="finish"]')) this.act('finish');
       else if ($('sheet').innerHTML) this.act('home');
     } else if ($('sheet').innerHTML) this.act('close-sheet');
     else if (this.tab !== 'play') this.showMenu('play');
@@ -656,9 +825,23 @@ export class App {
     buzz('light');
     const blank = { level: null, stops: null, day: null };
     switch (name) {
-      case 'tab': this.showMenu(a as ui.Tab); break;
+      case 'tab': this.showMenu(a as Page); break;
+      case 'duel-new': this.startDuel(Math.floor(Math.random() * 2 ** 32)); break;
+      case 'duel-retry': if (s.duel) this.startDuel(s.duel.seed); break;
+      case 'duel-accept': {
+        const duel = readDuel(($('code') as HTMLTextAreaElement).value);
+        if (!duel) {
+          this.toast(t.duel.bad);
+          break;
+        }
+        s.duel = duel;
+        this.startDuel(duel.seed);
+        break;
+      }
+      case 'share': void this.share(); break;
+      case 'close-text': this.sheet(this.sheetBefore); break;
       case 'journey': this.showMenu('journey'); break;
-      case 'home': this.showMenu(this.run?.mode === 'journey' ? 'journey' : 'play'); break;
+      case 'home': this.showMenu(this.run?.mode === 'journey' ? 'journey' : this.run?.mode === 'duel' ? 'duel' : 'play'); break;
       case 'level': if (levelOpen(s, Number(a))) this.launchMode({ ...blank, mode: 'journey', level: Number(a) }); break;
       case 'commute': this.launchMode({ ...blank, mode: 'commute', stops: Number(a) }); break;
       case 'endless': this.launchMode({ ...blank, mode: 'endless' }); break;
@@ -726,8 +909,9 @@ export class App {
           break;
         }
         if (!buy(s, shelf, a)) {
-          const stars = SKINS.find((k) => k.id === a && name === 'skin')?.stars;
-          this.toast(stars ? t.needStars(stars) : t.notEnough);
+          const item = (name === 'skin' ? SKINS : TRAILS).find((k) => k.id === a);
+          const stars = item && 'stars' in item ? item.stars : undefined;
+          this.toast(stars ? t.needStars(stars) : item?.nest ? t.needNest(item.nest) : t.notEnough);
           break;
         }
         if (!had) this.bought();
@@ -754,7 +938,7 @@ export class App {
         }
         break;
       case 'toggle': {
-        const k = a as 'sound' | 'music' | 'haptics' | 'aim' | 'contrast' | 'motion';
+        const k = a as 'sound' | 'music' | 'haptics' | 'aim' | 'contrast' | 'motion' | 'ghost';
         s.settings[k] = !s.settings[k];
         this.settingsChanged();
         break;
@@ -770,6 +954,8 @@ export class App {
       case 'reset': {
         // Purchases and the ad choice are not progress.
         const { settings, owned, adsConsent } = s;
+        this.ghosts = {};
+        storage.set(GHOSTS, '{}');
         this.save = { ...freshSave(), settings, owned, adsConsent, tutorialDone: true };
         fillMissions(this.save);
         this.applySettings();

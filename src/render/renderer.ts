@@ -5,6 +5,7 @@ import { WORLDS } from '../core/worlds';
 import type { Skin, Trail } from '../meta/catalog';
 import { drawLantern, lampColor } from './lanterns';
 import { drawMoth } from './moth';
+import { drawDark, drawOwl, Sprites } from './night';
 import { PALETTES } from './palette';
 import { buildScene, TILE, type Scene } from './scenery';
 
@@ -19,7 +20,7 @@ interface Particle {
   max: number;
   size: number;
   color: string;
-  kind: Trail['kind'] | 'ring';
+  kind: Trail['kind'] | 'ring' | 'chick';
   spin: number;
 }
 
@@ -65,6 +66,17 @@ export class Renderer {
   private flap = 0;
   private emit = 0;
   private sim: Sim | null = null;
+  /** The flight being raced, or null. */
+  ghost: Sim | null = null;
+  /** A ribbon at the lantern where the best flight ended. */
+  mark: { at: number; text: string } | null = null;
+  private sprites = new Sprites();
+  private ghostTurn = 0;
+  private path: number[] = [];
+  private dark = 0;
+  private shine = 0;
+  private owlY = 0;
+  private spark = 0;
 
   constructor(canvas: HTMLCanvasElement, look: Look) {
     this.canvas = canvas;
@@ -96,6 +108,12 @@ export class Renderer {
     this.parts = [];
     this.pops = [];
     this.lit.clear();
+    this.path = [];
+    this.dark = sim.night === 'dark' ? 1 : 0;
+    this.shine = 0;
+    this.ghost = null;
+    this.mark = null;
+    this.owlY = sim.lantern.y + 500;
     for (let i = 0; i <= sim.best; i++) this.lit.set(i, 1);
     this.world = this.oldWorld = sim.lantern.world;
     this.blend = 1;
@@ -122,6 +140,15 @@ export class Renderer {
       const a = Math.random() * Math.PI * 2;
       const v = speed * (0.3 + Math.random() * 0.7);
       this.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, max: 0.4 + Math.random() * 0.4, size: 1.5 + Math.random() * 2, color, kind: 'dust', spin: 0 });
+    }
+  }
+
+  /** Little moths leaving the line: up to the nest, or off in all directions. */
+  flyAway(count: number, home: boolean): void {
+    for (let k = 0; k < count; k++) {
+      const [x, y] = this.follower(k);
+      const a = home ? -Math.PI / 2 + (k - (count - 1) / 2) * 0.3 : Math.random() * Math.PI * 2;
+      this.add({ x, y, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, max: home ? 1.5 : 1, size: 1, color: '', kind: 'chick', spin: a + Math.PI / 2 });
     }
   }
 
@@ -213,10 +240,187 @@ export class Renderer {
       for (const it of gaps[g].items) if (!s.taken.has(it.id)) this.item(it, s);
       for (const h of gaps[g].hazards) this.hazard(h, s.t);
     }
+    this.nightfall(s, dt);
+    for (let g = from; g < Math.min(gaps.length, to); g++) {
+      for (const it of gaps[g].items) if (it.kind === 'chick' && !s.taken.has(it.id) && seen(it.y)) this.chick(it.x, it.y, it.id);
+    }
+    if (this.mark && this.mark.at < lanterns.length && seen(lanterns[this.mark.at].y)) this.record(lanterns[this.mark.at].y);
+    if (this.ghost) this.shadow(this.ghost, dt);
     if (aim) this.aimLine(aim.path, s.holding, targetIdx >= 0, aim.hit.type === 'hazard');
     this.particles(dt);
+    this.followers(s);
     this.moth(s, dt);
+    if (s.owl !== null) this.owl(s, dt);
     this.popups(dt);
+  }
+
+  /** Blackout, fair and shine: everything that changes the light of the whole screen. */
+  private nightfall(s: Sim, dt: number): void {
+    const c = this.c;
+    const motion = this.look.motion;
+    this.dark += ((s.night === 'dark' ? 1 : 0) - this.dark) * Math.min(1, dt * (s.night === 'dark' ? 5 : 2));
+    if (this.dark > 0.02) drawDark(c, s.x, s.y, this.dark * (this.look.contrast ? 0.6 : 0.94));
+    if (s.night === 'fair') {
+      // Bunting across the top and fireworks behind.
+      const top = this.cam + 76;
+      c.strokeStyle = 'rgba(255,240,200,0.6)';
+      c.lineWidth = 1.2;
+      for (let row = 0; row < 2; row++) {
+        const sag = (x: number) => top + row * 26 + Math.sin(((x / W) * 2 + row * 0.5) * Math.PI) ** 2 * 15 + (motion ? Math.sin(this.time * 1.6 + x * 0.03) * 2 : 0);
+        c.beginPath();
+        for (let x = 0; x <= W; x += 18) c.lineTo(x, sag(x));
+        c.stroke();
+        for (let k = 0; k < 10; k++) {
+          const x = 9 + k * 36 + row * 18;
+          c.fillStyle = ['#f25f5c', '#ffd166', '#3fb8af', '#fff4d6', '#5b8def'][(k + row * 2) % 5];
+          c.beginPath();
+          c.moveTo(x - 8, sag(x - 8));
+          c.lineTo(x + 8, sag(x + 8));
+          c.lineTo(x, sag(x) + 15);
+          c.fill();
+        }
+      }
+      this.spark -= dt;
+      if (motion && this.spark < 0) {
+        this.spark = 0.5 + Math.random() * 0.6;
+        const x = 40 + Math.random() * (W - 80);
+        const y = this.cam + 60 + Math.random() * this.h * 0.32;
+        const color = ['#ffd166', '#ff8f7a', '#8fe3c8', '#c3a6ff'][Math.floor(Math.random() * 4)];
+        for (let k = 0; k < 14 && this.quality < 2; k++) {
+          const a = (k / 14) * Math.PI * 2;
+          this.add({ x, y, vx: Math.cos(a) * 62, vy: Math.sin(a) * 62 + 10, max: 0.9, size: 2, color, kind: 'spark', spin: 0 });
+        }
+      }
+    }
+    this.shine += ((s.glow ? 1 : 0) - this.shine) * Math.min(1, dt * 6);
+    if (this.shine < 0.02) return;
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = this.shine * 0.5;
+    const r = 118 + (motion ? Math.sin(this.time * 6) * 7 : 0);
+    c.drawImage(this.glow('#ffcf6b'), s.x - r, s.y - r, r * 2, r * 2);
+    // Light leaning in from both edges, so the state is felt without looking at the moth.
+    c.globalAlpha = this.shine * 0.42;
+    c.drawImage(this.glow('#ffb454'), -96, this.cam, 150, this.h);
+    c.drawImage(this.glow('#ffb454'), W - 54, this.cam, 150, this.h);
+    c.strokeStyle = '#ffe9b3';
+    c.lineWidth = 2;
+    c.lineCap = 'round';
+    c.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + this.time * (motion ? 0.8 : 0);
+      const r0 = 27 + (k % 2) * 4;
+      const r1 = r0 + 9 + (k % 2) * 7;
+      c.moveTo(s.x + Math.cos(a) * r0, s.y + Math.sin(a) * r0);
+      c.lineTo(s.x + Math.cos(a) * r1, s.y + Math.sin(a) * r1);
+    }
+    c.globalAlpha = this.shine * 0.8;
+    c.stroke();
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+  }
+
+  private chick(x: number, y: number, seed: number): void {
+    const c = this.c;
+    const pulse = 21 + (this.look.motion ? Math.sin(this.time * 4 + seed) * 3 : 0);
+    const bob = this.look.motion ? Math.sin(this.time * 2.6 + seed) * 2 : 0;
+    c.globalCompositeOperation = 'lighter';
+    c.drawImage(this.glow('#ffd98a'), x - 30, y - 30, 60, 60);
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 0.75;
+    c.strokeStyle = '#fff3cf';
+    c.lineWidth = 1.5;
+    c.setLineDash([3, 4]);
+    c.beginPath();
+    c.arc(x, y, pulse, 0, 7);
+    c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+    this.sprites.chick(c, x, y + bob, Math.sin(this.time * 2 + seed) * 0.25, Math.sin(this.time * 14 + seed) > 0);
+  }
+
+  private follower(k: number): [number, number, number] {
+    const p = this.path;
+    const s = this.sim!;
+    const i = p.length - 2 - (k + 1) * 14;
+    if (i < 2) return [p[0] ?? s.x, p[1] ?? s.y, 0];
+    return [p[i], p[i + 1], Math.atan2(p[i + 1] - p[i - 1], p[i] - p[i - 2]) + Math.PI / 2];
+  }
+
+  private followers(s: Sim): void {
+    const p = this.path;
+    const n = p.length;
+    // One point every three units, so the line keeps its spacing at any speed.
+    let [x, y] = n ? [p[n - 2], p[n - 1]] : [s.x, s.y];
+    const d = Math.hypot(s.x - x, s.y - y);
+    if (!n) p.push(x, y);
+    for (let k = 1; k * 3 <= d; k++) p.push(x + ((s.x - x) * k * 3) / d, y + ((s.y - y) * k * 3) / d);
+    if (p.length > 240) p.splice(0, p.length - 240);
+    for (let k = s.carried - 1; k >= 0; k--) {
+      const [fx, fy, a] = this.follower(k);
+      this.sprites.chick(this.c, fx, fy, a, Math.sin(this.time * 20 + k * 2) > 0);
+    }
+  }
+
+  private shadow(g: Sim, dt: number): void {
+    const want = g.body ? Math.atan2(g.body.vy, g.body.vx) + Math.PI / 2 : g.angle + (g.dir > 0 ? Math.PI : 0);
+    this.ghostTurn += Math.atan2(Math.sin(want - this.ghostTurn), Math.cos(want - this.ghostTurn)) * Math.min(1, dt * 18);
+    // Off screen it leaves an arrow, so you know whether you lead or trail.
+    const y = Math.max(this.cam + 112, Math.min(this.cam + this.h - 44, g.y));
+    const c = this.c;
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = 0.5;
+    c.drawImage(this.glow('#a9d8ff'), g.x - 24, y - 24, 48, 48);
+    c.globalCompositeOperation = 'source-over';
+    if (y === g.y) {
+      this.sprites.moth(c, this.look.skin, g.x, y, this.ghostTurn, Math.sin(this.time * 16) > 0, 0.5);
+      return;
+    }
+    const up = g.y < y ? -1 : 1;
+    c.globalAlpha = 0.85;
+    c.fillStyle = '#d9efff';
+    c.beginPath();
+    c.moveTo(g.x, y + up * 9);
+    c.lineTo(g.x - 8, y - up * 5);
+    c.lineTo(g.x + 8, y - up * 5);
+    c.fill();
+    c.globalAlpha = 1;
+  }
+
+  private record(y: number): void {
+    const c = this.c;
+    c.strokeStyle = '#ffd166';
+    c.lineWidth = 2;
+    c.setLineDash([9, 7]);
+    c.globalAlpha = 0.8;
+    c.beginPath();
+    c.moveTo(0, y);
+    c.lineTo(W, y);
+    c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+    c.font = "800 15px 'Grandstander', sans-serif";
+    c.textAlign = 'left';
+    const w = c.measureText(this.mark!.text).width;
+    c.fillStyle = '#ffd166';
+    c.fillRect(0, y - 24, w + 18, 21);
+    c.fillStyle = '#3a2620';
+    c.fillText(this.mark!.text, 8, y - 8);
+  }
+
+  private owl(s: Sim, dt: number): void {
+    const c = this.c;
+    const near = Math.max(0, Math.min(1, 1 - (s.owl! - s.lantern.y - 54) / 286));
+    this.owlY += (s.owl! + 34 - this.owlY) * Math.min(1, dt * 7);
+    const floor = this.cam + this.h;
+    // A shadow climbs from the bottom edge before the owl itself is in view.
+    const g = c.createLinearGradient(0, floor - 70 - near * 210, 0, floor);
+    g.addColorStop(0, 'rgba(70,14,26,0)');
+    g.addColorStop(1, `rgba(70,14,26,${0.35 + near * 0.5})`);
+    c.fillStyle = g;
+    c.fillRect(0, floor - 70 - near * 210, W, 70 + near * 210);
+    const x = W / 2 + (s.x - W / 2) * 0.55 + (this.look.motion ? Math.sin(this.time * 1.2) * 10 : 0);
+    // Its ears and eyes always peek over the edge.
+    drawOwl(c, x, Math.min(this.owlY, floor - 14), this.time, near, s.glow > 0);
   }
 
   private backdrop(world: number, alpha: number): void {
@@ -415,25 +619,12 @@ export class Renderer {
   }
 
   private item(it: Item, s: Sim): void {
+    if (it.kind === 'chick') return;
     const c = this.c;
     const p = s.itemPos(it);
     const y = p.y + (this.look.motion ? Math.sin(this.time * 3 + it.id) * 1.5 : 0);
     if (it.kind === 'pollen') {
-      c.fillStyle = '#ffe48a';
-      c.strokeStyle = this.look.contrast ? '#000000' : '#a8641e';
-      c.lineWidth = 1.2;
-      c.beginPath();
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2 + it.id;
-        c.moveTo(p.x + Math.cos(a) * 3 + 2.6, y + Math.sin(a) * 3);
-        c.arc(p.x + Math.cos(a) * 3, y + Math.sin(a) * 3, 2.6, 0, 7);
-      }
-      c.stroke();
-      c.fill();
-      c.fillStyle = '#e07b39';
-      c.beginPath();
-      c.arc(p.x, y, 2, 0, 7);
-      c.fill();
+      this.sprites.pollen(c, p.x, y, it.id % 5, this.look.contrast);
       return;
     }
     const color = it.kind === 'shield' ? '#8fd3ff' : it.kind === 'light' ? '#ff8f7a' : '#c3a6ff';
@@ -633,6 +824,10 @@ export class Renderer {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       c.globalAlpha = 1 - k;
+      if (p.kind === 'chick') {
+        this.sprites.chick(c, p.x, p.y, p.spin, Math.sin(this.time * 24 + p.spin) > 0, 1 - k * k);
+        continue;
+      }
       if (p.kind === 'ring') {
         c.strokeStyle = p.color;
         c.lineWidth = 3 * (1 - k);
@@ -672,11 +867,13 @@ export class Renderer {
       c.globalAlpha = k > 0.6 ? (1 - k) / 0.4 : 1;
       c.font = `800 ${p.big ? 27 : 19}px 'Grandstander', sans-serif`;
       const y = p.y - (this.look.motion ? 24 * (1 - (1 - k) ** 3) : 0);
+      const half = Math.min(W / 2, c.measureText(p.text).width / 2 + 8);
+      const x = Math.max(half, Math.min(W - half, p.x));
       c.lineWidth = 5;
       c.strokeStyle = 'rgba(16,14,26,0.8)';
-      c.strokeText(p.text, p.x, y);
+      c.strokeText(p.text, x, y);
       c.fillStyle = '#fff3cf';
-      c.fillText(p.text, p.x, y);
+      c.fillText(p.text, x, y);
     }
     c.globalAlpha = 1;
   }

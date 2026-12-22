@@ -4,7 +4,7 @@ import { SKINS, TRAILS } from '../src/meta/catalog';
 import { applyRun, buy, type RunResult } from '../src/meta/progress';
 import { freshSave, has, parseSave, setOwned } from '../src/meta/save';
 
-const stats = { score: 100, pollen: 10, hops: 9, perfects: 2, skips: 1, bestFlow: 6, losses: 0, stations: 0, time: 40 };
+const stats = { score: 100, pollen: 10, hops: 9, perfects: 2, skips: 1, bestFlow: 6, losses: 0, stations: 0, time: 40, chicks: 0, glows: 0 };
 const run: RunResult = { mode: 'endless', won: false, stats, coursePollen: 0, level: null, stops: null, day: null };
 
 it('never hands out pack items for pollen', () => {

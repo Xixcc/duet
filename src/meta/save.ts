@@ -1,3 +1,4 @@
+import { readDuel, duelCode, type Duel } from '../core/ghost';
 import type { Snapshot } from '../core/sim';
 import { LEVELS_PER_WORLD, LEVEL_COUNT, UNLOCK_AFTER } from '../core/worlds';
 import { PRODUCTS } from '../monetize/config';
@@ -23,11 +24,19 @@ export interface Save {
     aim: boolean;
     contrast: boolean;
     motion: boolean;
+    /** Your fastest flight flies along in levels. */
+    ghost: boolean;
   };
   pollen: number;
   /** Bitmask per level: 1 finished, 2 pollen goal, 4 no light lost. */
   levels: number[];
-  best: { endless: number; daily: number; commute: Record<string, number> };
+  /** Chicks living in the nest. */
+  nest: number;
+  /** Nest gifts already given. */
+  nestTier: number;
+  /** The friend's flight being answered. */
+  duel: Duel | null;
+  best: { endless: number; /** Lantern where the best endless flight ended. */ endlessAt: number; daily: number; commute: Record<string, number> };
   daily: { day: string; score: number; streak: number; rewarded: boolean };
   skins: string[];
   skin: string;
@@ -40,6 +49,7 @@ export interface Save {
   totals: {
     runs: number; hops: number; pollen: number; perfects: number; skips: number;
     stations: number; bestFlow: number; time: number; commutes: number; dailies: number;
+    glows: number; duels: number;
   };
   tutorialDone: boolean;
   /** One-time tips already shown. */
@@ -58,16 +68,17 @@ export function freshSave(): Save {
     v: 1,
     settings: {
       lang: null, sound: true, music: true, haptics: true, hand: 'right', pace: 'normal',
-      aim: true, contrast: false, motion: true,
+      aim: true, contrast: false, motion: true, ghost: true,
     },
     pollen: 0,
     levels: Array<number>(LEVEL_COUNT).fill(0),
-    best: { endless: 0, daily: 0, commute: {} },
+    nest: 0, nestTier: 0, duel: null,
+    best: { endless: 0, endlessAt: 0, daily: 0, commute: {} },
     daily: { day: '', score: 0, streak: 0, rewarded: false },
     skins: ['cream'], skin: 'cream', trails: ['dust'], trail: 'dust',
     upgrades: { magnet: 0, focus: 0, lives: 0 },
     missions: [], missionsDone: 0, achievements: [],
-    totals: { runs: 0, hops: 0, pollen: 0, perfects: 0, skips: 0, stations: 0, bestFlow: 0, time: 0, commutes: 0, dailies: 0 },
+    totals: { runs: 0, hops: 0, pollen: 0, perfects: 0, skips: 0, stations: 0, bestFlow: 0, time: 0, commutes: 0, dailies: 0, glows: 0, duels: 0 },
     tutorialDone: false,
     hints: [],
     owned: [],
@@ -99,6 +110,11 @@ export function parseSave(text: string | null): Save {
   }
   if (out.settings.lang !== 'tr' && out.settings.lang !== 'en') out.settings.lang = null;
   out.missions = out.missions.filter((m) => typeof m?.id === 'string' && Number.isFinite(m.progress));
+  try {
+    out.duel = out.duel && readDuel(duelCode(out.duel));
+  } catch {
+    out.duel = null;
+  }
   const run = (raw as Partial<Save>).run;
   const wait = (raw as Partial<Save>).pending;
   out.pending = wait?.stats && Number.isFinite(wait.stats.pollen) && Number.isFinite(wait.stats.score) ? wait : null;

@@ -1,4 +1,4 @@
-import type { CourseSpec, LanternKind, Mutator } from './types';
+import type { CourseSpec, LanternKind, Mutator, NightEvent } from './types';
 import { hashSeed } from './rng';
 
 export interface WorldRules {
@@ -26,6 +26,9 @@ export const LEVEL_COUNT = WORLDS.length * LEVELS_PER_WORLD;
 /** Finishing this many levels of a world opens the next one. */
 export const UNLOCK_AFTER = 8;
 
+/** Levels that break the rhythm of a world; the owl guards the last one. */
+export const LEVEL_EVENTS: Partial<Record<number, NightEvent>> = { 5: 'fair', 8: 'dark', 11: 'owl' };
+
 export function levelSpec(level: number): CourseSpec {
   const world = Math.floor(level / LEVELS_PER_WORLD);
   const n = level % LEVELS_PER_WORLD;
@@ -39,6 +42,7 @@ export function levelSpec(level: number): CourseSpec {
     stationEvery: 0,
     lives: 3,
     gentle: false,
+    event: LEVEL_EVENTS[n],
   };
 }
 
@@ -57,6 +61,31 @@ export function endlessSpec(seed: number): CourseSpec {
     mode: 'endless', seed, world: 0, difficulty: 0.08, ramp: 0.0065,
     length: Infinity, stationEvery: 16, lives: 3, gentle: false,
   };
+}
+
+export const DUEL_LENGTH = 24;
+
+/** Same seed, same course: two friends fly it on two phones without a server. */
+export function duelSpec(seed: number): CourseSpec {
+  return {
+    mode: 'duel', seed, world: seed % WORLDS.length, difficulty: 0.22, ramp: 0.014,
+    length: DUEL_LENGTH, stationEvery: 0, lives: 3, gentle: false,
+    event: ([undefined, 'fair', 'dark', 'owl'] as const)[(seed >>> 9) % 4],
+  };
+}
+
+/** What happens on the way to lantern i. */
+export function eventAt(spec: CourseSpec, i: number): NightEvent | null {
+  if (spec.plain || i < 1) return null;
+  if (spec.event) return spec.event;
+  const { mode, stationEvery, seed } = spec;
+  if (!stationEvery) return null;
+  const leg = Math.floor((i - 1) / stationEvery);
+  // The first leg and every fourth one are quiet.
+  if (leg % 4 === 0) return null;
+  // A ride has to stay safe while circling, so no owl there.
+  const night: NightEvent[] = mode === 'commute' ? ['fair', 'dark'] : ['fair', 'dark', 'owl'];
+  return night[((seed >>> 5) + leg) % night.length];
 }
 
 export const MUTATORS: Mutator[] = ['windy', 'bats', 'swift', 'moving', 'pollen'];
