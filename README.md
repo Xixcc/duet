@@ -1,0 +1,61 @@
+# Pervane
+
+Tek başparmakla, dik ekranda, yolda oynanan bir oyun. Türkçe ve İngilizce, iOS ve Android.
+*A one-thumb portrait game for the ride. Turkish and English, iOS and Android. [English below](#english).*
+
+Bir gece kelebeğisin. Fenerlerin etrafında dönersin, bırakınca bir sonraki ışığa uçarsın.
+
+## Neden yolda oynanır?
+
+| Yolda olan | Oyundaki karşılığı |
+|---|---|
+| Tek elin boş | Tek hareket: basılı tut, bırak. Ekranın her yeri düğmedir, menüler başparmağın altındadır. |
+| Araç sallanır | Nişan almak için bir noktaya dokunman gerekmez. Basılı tutmak zamanı yavaşlatır, çizgi nereye gideceğini gösterir. |
+| Başını kaldırırsın | Fenerin etrafında dönerken güvendesin (sönen fenerler hariç). |
+| Telefon çalar, durak gelir | Oyun kendiliğinden durur ve her fenerde kaydeder. Uygulama kapansa da uçuş sürer. |
+| Yolun belli | "Kaç durağın var?" 1, 3, 5 veya 10 durak seç. Bu modda kaybetmek yok. |
+| İnternet yok | Tamamen çevrimdışı. Reklam ve veri toplama yok. |
+
+## İçerik
+
+- **Durak modu**, 60 bölümlük **Yolculuk** (5 dünya), **Sonsuz** ve herkese aynı olan **Günün uçuşu**
+- 5 fener türü, ağlar, yarasalar, rüzgâr, camdan sekme; kalkan, ışık ve mıknatıs
+- 10 pervane, 6 iz, 3 güç, 18 görev, 17 başarım
+- Tempo, sağ/sol el, yüksek kontrast, azaltılmış hareket, titreşim ayarları
+
+## Çalıştırma
+
+```bash
+npm install
+npm run dev        # tarayıcıda
+npm test           # oyun kuralları, 60 bölümün bitirilebilirliği, kayıt, çeviriler
+npm run build && npm run smoke   # Chromium'da uçtan uca (Playwright gerekir)
+npm run android    # derle, eşitle, Android Studio'yu aç
+npm run ios        # derle, eşitle, Xcode'u aç (Mac gerekir)
+npm run assets     # simge ve açılış ekranlarını yeniden çiz
+```
+
+Mağazaya çıkış adımları: [docs/YAYIN.md](docs/YAYIN.md). Mağaza metinleri: [docs/STORE.md](docs/STORE.md). Gizlilik: [docs/PRIVACY.md](docs/PRIVACY.md).
+
+## Kod haritası
+
+| Klasör | İçerik |
+|---|---|
+| `src/core` | Oyun kuralları. Ekrandan bağımsız ve aynı tohumla hep aynı sonucu verir. |
+| `src/core/flight.ts` | Uçuş fiziği. Oyun, nişan çizgisi, bölüm üretici ve testler aynı kodu kullanır. |
+| `src/core/course.ts` | Fener dizilimi. Her sıçrayış kabul edilmeden önce gerçekten yapılabilir mi diye denenir. |
+| `src/core/worlds.ts` | Dünyalar, modlar ve zorluk ayarları |
+| `src/render`, `src/audio` | Çizimler ve sesler. Hepsi kodla üretilir, dış dosya yoktur. |
+| `src/meta` | Kayıt, görevler, başarımlar, dolap |
+| `src/i18n` | Türkçe ve İngilizce metinler |
+| `src/ui` | Ekranlar ve uygulama akışı |
+
+## English
+
+You are a moth. You circle lanterns, and when you let go you fly to the next light.
+
+One gesture does everything: hold to slow time, release to fly, anywhere on the screen. Circling is safe (except on lanterns that burn out), the game pauses itself when you leave, and it saves at every lantern. Pick how many stops you have left (1, 3, 5 or 10) and the flight lasts about as long as the ride. There are also 60 levels in 5 worlds, an endless mode and a shared daily flight. It works offline, with no ads and no data collection.
+
+Built with TypeScript, Canvas and Capacitor. The commands above work the same way; the release steps are in [docs/YAYIN.md](docs/YAYIN.md).
+
+Fonts: Grandstander and Atkinson Hyperlegible Next, both under the SIL Open Font License.
