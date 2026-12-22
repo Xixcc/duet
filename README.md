@@ -30,6 +30,7 @@ npm install
 npm run dev        # tarayıcıda
 npm test           # oyun kuralları, 60 bölümün bitirilebilirliği, kayıt, çeviriler
 npm run build && npm run smoke   # Chromium'da uçtan uca (Playwright gerekir)
+npm run perf       # kare başına işlem süresi (eski telefon tahminine ölçekli)
 npm run android    # derle, eşitle, Android Studio'yu aç
 npm run ios        # derle, eşitle, Xcode'u aç (Mac gerekir)
 npm run assets     # simge ve açılış ekranlarını yeniden çiz

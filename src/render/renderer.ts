@@ -41,6 +41,8 @@ export interface Look {
 
 export class Renderer {
   look: Look;
+  /** 0 = full, 1 = lighter, 2 = lightest. Lowered on phones that cannot keep up. */
+  quality = 0;
   /** Where the current lantern sits, as a share of the screen height. */
   anchor = 0.62;
   private canvas: HTMLCanvasElement;
@@ -74,13 +76,19 @@ export class Renderer {
   resize(): void {
     const box = this.canvas.getBoundingClientRect();
     if (!box.width || !box.height) return;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    this.dpr = Math.min(window.devicePixelRatio || 1, [2.5, 1.5, 1][this.quality]);
     this.canvas.width = Math.round(box.width * this.dpr);
     this.canvas.height = Math.round(box.height * this.dpr);
     const next = (box.width / W) * this.dpr;
     if (Math.abs(next - this.scale) > 0.01) this.scenes.clear();
     this.scale = next;
     this.h = this.canvas.height / this.scale;
+  }
+
+  setQuality(q: number): void {
+    if (q === this.quality) return;
+    this.quality = q;
+    this.resize();
   }
 
   attach(sim: Sim): void {
@@ -109,7 +117,7 @@ export class Renderer {
   }
 
   burst(x: number, y: number, color: string, n: number, speed = 90): void {
-    if (!this.look.motion) n = Math.ceil(n / 3);
+    if (!this.look.motion || this.quality === 2) n = Math.ceil(n / 3);
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2;
       const v = speed * (0.3 + Math.random() * 0.7);
@@ -139,6 +147,12 @@ export class Renderer {
       this.scenes.set(w, s);
     }
     return s;
+  }
+
+  /** Paints a little of the next world's scenery each frame, well before it is needed. */
+  private prepare(s: Sim): void {
+    const ahead = s.course.lanterns[Math.min(s.best + 5, s.course.lanterns.length - 1)].world;
+    if (ahead !== this.world && this.blend >= 1) this.scene(ahead).steps.shift()?.();
   }
 
   private glow(color: string): HTMLCanvasElement {
@@ -173,6 +187,7 @@ export class Renderer {
       this.blend = 0;
     }
     this.blend = Math.min(1, this.blend + dt / 1.2);
+    this.prepare(s);
 
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1;
@@ -230,7 +245,9 @@ export class Renderer {
       c.fill();
     }
     c.globalAlpha = alpha * (this.look.contrast ? 0.35 : 1);
-    for (const { img, depth } of this.scene(world).layers) {
+    const scene = this.scene(world);
+    while (scene.steps.length) scene.steps.shift()!();
+    for (const { img, depth } of scene.layers) {
       const tile = TILE * this.scale;
       let y = (-this.cam * depth * this.scale) % tile;
       if (y > 0) y -= tile;
@@ -556,7 +573,7 @@ export class Renderer {
     this.flap += dt * (s.mode === 'fly' ? 26 : s.slowed ? 14 * FOCUS_SLOW : 13);
 
     const kind = this.look.trail.kind;
-    this.emit += dt * (s.mode === 'fly' ? 70 : 16) * (this.look.motion ? 1 : 0.35);
+    this.emit += dt * (s.mode === 'fly' ? 70 : 16) * (this.look.motion ? [1, 0.6, 0.35][this.quality] : 0.35);
     while (this.emit > 1 && s.mode !== 'over') {
       this.emit -= 1;
       const { colors } = this.look.trail;
@@ -653,7 +670,7 @@ export class Renderer {
     for (const p of this.pops) {
       const k = p.age / 1.1;
       c.globalAlpha = k > 0.6 ? (1 - k) / 0.4 : 1;
-      c.font = `800 ${p.big ? 27 : 19}px 'Grandstander Variable', sans-serif`;
+      c.font = `800 ${p.big ? 27 : 19}px 'Grandstander', sans-serif`;
       const y = p.y - (this.look.motion ? 24 * (1 - (1 - k) ** 3) : 0);
       c.lineWidth = 5;
       c.strokeStyle = 'rgba(16,14,26,0.8)';

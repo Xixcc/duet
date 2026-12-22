@@ -7,18 +7,24 @@ type Ctx = CanvasRenderingContext2D;
 export const TILE = 900;
 
 export interface Scene {
+  /** Painting still to do; run one per frame ahead of time so nothing stutters. */
+  steps: Step[];
   layers: { img: HTMLCanvasElement; depth: number }[];
 }
 
-function strip(scale: number, paint: (c: Ctx) => void): HTMLCanvasElement {
+type Step = () => void;
+
+/** Queues the painting of one layer. Three passes, so shapes crossing the seam wrap around. */
+function strip(steps: Step[], scale: number, paint: (c: Ctx) => void): HTMLCanvasElement {
   const img = document.createElement('canvas');
   img.width = Math.ceil(W * scale);
   img.height = Math.ceil(TILE * scale);
   const c = img.getContext('2d')!;
-  // Painted three times so shapes crossing the seam wrap around.
   for (const dy of [-TILE, 0, TILE]) {
-    c.setTransform(scale, 0, 0, scale, 0, dy * scale);
-    paint(c);
+    steps.push(() => {
+      c.setTransform(scale, 0, 0, scale, 0, dy * scale);
+      paint(c);
+    });
   }
   return img;
 }
@@ -267,9 +273,10 @@ function clouds(c: Ctx, seed: number, color: string, n: number, size: number): v
 }
 
 export function buildScene(world: number, scale: number): Scene {
+  const steps: Step[] = [];
   const p = PALETTES[world];
   const s = Math.min(scale, 2);
-  const stars = strip(s, (c) => {
+  const stars = strip(steps, s, (c) => {
     const rng = new Rng(900 + world);
     c.fillStyle = p.star;
     for (let k = 0; k < (world === 4 ? 26 : 70); k++) {
@@ -280,19 +287,19 @@ export function buildScene(world: number, scale: number): Scene {
     }
     c.globalAlpha = 1;
   });
-  const far = strip(s, (c) => {
+  const far = strip(steps, s, (c) => {
     if (world === 0) garden(c, 11, p.far, 130, 34);
     else if (world === 1) bazaar(c, 21, p.far, false, p.lamps);
     else if (world === 2) harbor(c, 31, p.far, false);
     else if (world === 3) mountain(c, 41, p.far, false);
     else clouds(c, 51, p.far, 6, 62);
   });
-  const mid = strip(s, (c) => {
+  const mid = strip(steps, s, (c) => {
     if (world === 0) garden(c, 12, p.mid, 92, 46);
     else if (world === 1) bazaar(c, 22, p.mid, true, p.lamps);
     else if (world === 2) harbor(c, 32, p.mid, true);
     else if (world === 3) mountain(c, 42, p.mid, true);
     else clouds(c, 52, p.mid, 5, 46);
   });
-  return { layers: [{ img: stars, depth: 0.06 }, { img: far, depth: 0.18 }, { img: mid, depth: 0.42 }] };
+  return { steps, layers: [{ img: stars, depth: 0.06 }, { img: far, depth: 0.18 }, { img: mid, depth: 0.42 }] };
 }

@@ -39,10 +39,10 @@ export function homeScreen(s: Save): string {
       <div class="route">${COMMUTE_STOPS.map(
         (n) => `<button data-do="commute:${n}" aria-label="${t.stops(n)}, ${t.minutes(rideMinutes(n))}"><span class="num">${n}</span>${t.minutes(rideMinutes(n))}</button>`,
       ).join('')}</div>
-      <button class="btn wide mode" data-do="journey">${icon.star}<b>${t.journey}</b><small>${t.worlds[WORLDS[Math.floor(lvl / LEVELS_PER_WORLD)].id as keyof typeof t.worlds][0]} · ${t.levelN((lvl % LEVELS_PER_WORLD) + 1)}</small></button>
+      <button class="btn wide mode" data-do="journey">${icon.star}<span><b>${t.journey}</b><small>${t.worlds[WORLDS[Math.floor(lvl / LEVELS_PER_WORLD)].id as keyof typeof t.worlds][0]} · ${t.levelN((lvl % LEVELS_PER_WORLD) + 1)}</small></span></button>
       <div class="pair">
-        <button class="btn alt mode" data-do="endless">${icon.endless}<b>${t.endless}</b><small>${t.endlessHint(num(s.best.endless))}</small></button>
-        <button class="btn alt mode" data-do="daily">${icon.sun}<b>${t.daily}</b><small>${s.daily.day === day ? t.streak(s.daily.streak) : mut}</small></button>
+        <button class="btn alt mode" data-do="endless">${icon.endless}<span><b>${t.endless}</b><small>${t.endlessHint(num(s.best.endless))}</small></span></button>
+        <button class="btn alt mode" data-do="daily">${icon.sun}<span><b>${t.daily}</b><small>${s.daily.day === day ? t.streak(s.daily.streak) : mut}</small></span></button>
       </div>
     </div>
     ${nav('play', s)}`;

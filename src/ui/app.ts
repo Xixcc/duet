@@ -9,6 +9,7 @@ import { applyRun, buy, buyUpgrade, claimMission, collectAchievements, fillMissi
 import { freshSave, levelOpen, parseSave, type Save } from '../meta/save';
 import { appVersion, buzz, minimizeApp, onLifecycle, ready, setHaptics, storage } from '../platform/native';
 import { drawMoth } from '../render/moth';
+import { Pacer } from '../render/pacer';
 import { Renderer } from '../render/renderer';
 import { lampColor } from '../render/lanterns';
 import { icon } from './icons';
@@ -40,6 +41,7 @@ export class App {
   private tab: ui.Tab | 'journey' = 'play';
   private version = '1.0.0';
   private last = 0;
+  private pacer = new Pacer((navigator as { deviceMemory?: number }).deviceMemory! <= 2 ? 1 : 0);
   private ease = 1;
   private hudKey = '';
   private tut = -1;
@@ -55,6 +57,7 @@ export class App {
     fillMissions(this.save);
     setLang(this.save.settings.lang ?? deviceLang());
     this.view = new Renderer($('stage') as HTMLCanvasElement, this.look());
+    this.view.setQuality(this.pacer.quality);
     this.applySettings();
     this.bind();
     await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 800))]);
@@ -72,6 +75,8 @@ export class App {
 
   private loop = (ts: number): void => {
     requestAnimationFrame(this.loop);
+    if (document.hidden) this.pacer.reset();
+    else if (this.pacer.frame(ts - this.last)) this.view.setQuality(this.pacer.quality);
     const dt = Math.min(0.05, Math.max(0, (ts - this.last) / 1000));
     this.last = ts;
     // Coming back from a break, time picks up gently so the eyes can catch up.

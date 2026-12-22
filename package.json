@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "smoke": "node scripts/smoke.mjs",
+    "perf": "node scripts/perf.mjs",
     "assets": "node scripts/make-assets.mjs",
     "web-bundle": "npm run build && node scripts/single-file.mjs",
     "sync": "npm run build && cap sync",
@@ -26,8 +27,8 @@
     "@capacitor/preferences": "8.0.2",
     "@capacitor/splash-screen": "8.0.3",
     "@capacitor/status-bar": "8.0.5",
-    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
-    "@fontsource-variable/grandstander": "^5.3.1"
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/grandstander": "^5.3.1"
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.1",
