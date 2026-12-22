@@ -1,9 +1,13 @@
+import { PACK, type ProductId } from '../monetize/config';
+
 export type WingShape = 'round' | 'long' | 'sharp' | 'luna';
 export type WingMark = 'eye' | 'band' | 'dots' | 'plain' | 'vein';
 
 export interface Skin {
   id: string;
   price: number;
+  /** Comes with a purchased pack instead. */
+  pack?: ProductId;
   /** Unlocked with stars instead of pollen. */
   stars?: number;
   shape: WingShape;
@@ -25,11 +29,15 @@ export const SKINS: Skin[] = [
   { id: 'paper', price: 0, stars: 45, shape: 'sharp', mark: 'plain', wing: '#ffffff', edge: '#9fb4c0', spot: '#e4572e', body: '#5c6f7b' },
   { id: 'atlas', price: 0, stars: 100, shape: 'luna', mark: 'vein', wing: '#d98f4e', edge: '#7b3325', spot: '#fbe6b0', body: '#6a2b1f' },
   { id: 'night', price: 1500, shape: 'long', mark: 'eye', wing: '#4d6f8f', edge: '#d9e6ee', spot: '#f5d06f', body: '#d9e6ee' },
+  { id: 'pearl', price: 0, pack: PACK, shape: 'luna', mark: 'dots', wing: '#f4eee6', edge: '#b7a5c9', spot: '#7fc4c9', body: '#6d5f80' },
+  { id: 'turquoise', price: 0, pack: PACK, shape: 'long', mark: 'vein', wing: '#3fc1c0', edge: '#0f6a78', spot: '#f6e7c8', body: '#0d4552' },
+  { id: 'amber', price: 0, pack: PACK, shape: 'round', mark: 'eye', wing: '#f0a43a', edge: '#8a4312', spot: '#fff0c2', body: '#5a2c10' },
 ];
 
 export interface Trail {
   id: string;
   price: number;
+  pack?: ProductId;
   colors: string[];
   kind: 'dust' | 'ribbon' | 'petal' | 'spark' | 'snow';
 }
@@ -41,6 +49,7 @@ export const TRAILS: Trail[] = [
   { id: 'spark', price: 500, colors: ['#ffd166', '#ff8c42', '#e4572e'], kind: 'spark' },
   { id: 'snow', price: 650, colors: ['#ffffff', '#cfe8f0'], kind: 'snow' },
   { id: 'tulip', price: 900, colors: ['#e4572e', '#2277a8', '#ffffff'], kind: 'petal' },
+  { id: 'firefly', price: 0, pack: PACK, colors: ['#e9ff8a', '#a8e05f', '#fff7c2'], kind: 'spark' },
 ];
 
 export type UpgradeId = 'magnet' | 'focus' | 'lives';

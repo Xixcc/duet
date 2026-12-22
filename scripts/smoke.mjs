@@ -29,12 +29,12 @@ const check = (ok, name) => {
   if (!ok) failures++;
 };
 
-async function open(name, { locale = 'tr-TR', size = { width: 390, height: 844 }, save, insets } = {}) {
+async function open(name, { query = '', locale = 'tr-TR', size = { width: 390, height: 844 }, save, insets } = {}) {
   const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && !/404|favicon/.test(m.text()) && check(false, `${name}: ${m.text()}`));
-  await page.goto(url, { timeout: 10000 });
+  await page.goto(url + query, { timeout: 10000 });
   if (save) {
     await page.evaluate((patch) => {
       const s = window.app.save;
@@ -188,6 +188,102 @@ const jobs = {
     await tap('[data-do="home"]');
     await tap('[data-do="daily"]');
     check(await page.evaluate(() => window.app.sim.course.spec.mode) === 'daily', 'daily flight starts');
+    await ctx.close();
+  },
+  async money() {
+    const { page, shot, tap, fly, ctx } = await open('money', { query: '&fake', save: { ...veteran, pollen: 10 } });
+    const app = (f, a) => page.evaluate(f, a);
+    const crash = () => app(() => new Promise((done) => {
+      const id = setInterval(() => {
+        const s = window.app.sim;
+        if (window.app.phase !== 'flight') { clearInterval(id); done(); }
+        else if (s.mode === 'orbit' && s.aim(1.7).hit.type === 'lost') s.launch();
+      }, 16);
+    }));
+    const settle = () => page.waitForTimeout(450);
+    const away = async (b) => { await page.waitForSelector(b); await settle(); };
+
+    await tap('[data-do="endless"]');
+    await fly(6);
+    await crash();
+    await away('[data-do="revive-ad"]');
+    await shot('revive');
+    check(await page.locator('[data-do="revive"]').count() === 0 && await page.locator('[data-do="finish"]').count() === 1, 'too little pollen: only the ad and giving up are offered');
+    check(await app(() => window.app.save.pending?.stats.score > 0), 'the lost flight is kept while the player decides');
+    await tap('[data-do="revive-ad"]');
+    await away('[data-do="consent:yes"]');
+    await shot('consent');
+    await tap('[data-do="consent:no"]');
+    await away('[data-do="revive-ad"]');
+    check(await app(() => !window.app.save.adsConsent && window.app.fake.adRequests === 0), 'saying no sends nothing and returns to the choice');
+    await tap('[data-do="revive-ad"]');
+    await away('[data-do="consent:yes"]');
+    await app(() => (window.app.fake.ad = 'dismissed'));
+    await tap('[data-do="consent:yes"]');
+    await away('[data-do="revive-ad"]');
+    check(await app(() => window.app.phase === 'over'), 'closing the ad early gives no reward');
+    await app(() => (window.app.fake.ad = 'rewarded'));
+    await tap('[data-do="revive-ad"]');
+    await page.waitForFunction(() => window.app.phase === 'flight');
+    check(await app(() => window.app.sim.lives === 2 && !window.app.save.pending), 'a finished ad gives the second chance');
+    await app(() => (window.app.sim.stats.pollen = 23));
+    await crash();
+    await away('[data-do="double-ad"]');
+    await shot('double');
+    const had = await app(() => window.app.save.pollen);
+    await tap('[data-do="double-ad"]');
+    await page.waitForFunction((n) => window.app.save.pollen > n, had);
+    const now = await app(() => [window.app.save.pollen, window.app.sim.stats.pollen]);
+    check(now[0] === had + now[1] && await page.locator('[data-do="double-ad"]').count() === 0, 'an ad doubles the pollen once');
+
+    await settle();
+    await tap('[data-do="home"]');
+    await tap('[data-do="tab:moths"]');
+    await page.locator('[data-skin="pearl"]').scrollIntoViewIfNeeded();
+    await shot('closet');
+    await tap('[data-do="skin:pearl"]');
+    await away('[data-do="buy:pervane_sedef"]');
+    await shot('offer');
+    const text = await page.locator('.sheet').innerText();
+    check(['vergiler dahil', 'cayma hakkı', 'ödeme yükümlülüğü', 'Satıcı', '18 yaş', '₺49,99'].every((w) => text.includes(w)), 'the offer states price, seller, order duty, withdrawal and minors');
+    await app(() => (window.app.fake.buy = 'cancelled'));
+    await tap('[data-do="buy:pervane_sedef"]');
+    await page.waitForTimeout(200);
+    check(await app(() => window.app.save.owned.length === 0), 'a cancelled purchase gives nothing');
+    await app(() => (window.app.fake.buy = 'bought'));
+    await tap('[data-do="buy:pervane_sedef"]');
+    await page.waitForFunction(() => window.app.save.owned.includes('pervane_sedef'));
+    await tap('[data-do="skin:pearl"]');
+    check(await app(() => window.app.save.skin) === 'pearl', 'a bought moth can be worn');
+    await tap('[data-do="offer:pervane_arti"]');
+    await away('[data-do="buy:pervane_arti"]');
+    await shot('plus');
+    await tap('[data-do="buy:pervane_arti"]');
+    await page.waitForFunction(() => window.app.save.owned.length === 2);
+    await page.locator('.page').evaluate((e) => (e.scrollTop = 1e4));
+    await shot('owned');
+    await tap('[data-do="tab:settings"]');
+    await page.locator('.page').evaluate((e) => (e.scrollTop = 1e4));
+    await shot('settings');
+    await tap('[data-do="privacy"]');
+    await settle();
+    await shot('privacy');
+    await tap('[data-do="close-sheet"]');
+    await tap('[data-do="ask-reset"]');
+    await settle();
+    await tap('[data-do="reset"]');
+    check(await app(() => window.app.save.owned.length === 2 && window.app.save.pollen === 0), 'erasing progress keeps purchases');
+    await tap('[data-do="endless"]');
+    await fly(6);
+    await crash();
+    await away('[data-do="revive-free"]');
+    check(await page.locator('[data-do="revive-ad"]').count() === 0, 'Plus offers a free second chance and no ads');
+    // The phone kills the app on this very sheet: the flight must still count.
+    await page.reload();
+    await page.waitForFunction(() => window.app?.sim);
+    check(await app(() => window.app.save.best.endless > 0 && !window.app.save.pending && window.app.save.totals.runs === 1), 'a flight lost at the choice is booked on the next start');
+    await page.waitForTimeout(200);
+    check(await app(() => window.app.save.owned.length === 0), 'a purchase the store no longer lists (refund) is taken back');
     await ctx.close();
   },
   async worlds() {

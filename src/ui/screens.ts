@@ -1,8 +1,11 @@
 import { COMMUTE_STOPS, LEVELS_PER_WORLD, STOP_LENGTH, WORLDS, dailySpec, dayKey, UNLOCK_AFTER } from '../core/worlds';
 import { lang, num, t } from '../i18n';
 import { SKINS, TRAILS, UPGRADES, type UpgradeId } from '../meta/catalog';
+import { PLUS, PRODUCTS, SELLER, sellerReady, type ProductId } from '../monetize/config';
+import { adsSupported } from '../monetize/ads';
+import { priceOf, shopSupported } from '../monetize/store';
 import { ACHIEVEMENTS, missionById, pollenGoal, type Outcome, type RunResult } from '../meta/progress';
-import { levelOpen, nextLevel, starCount, totalStars, worldOpen, type Save } from '../meta/save';
+import { has, levelOpen, nextLevel, starCount, totalStars, worldOpen, type Save } from '../meta/save';
 import { PALETTES } from '../render/palette';
 import { icon } from './icons';
 
@@ -76,14 +79,15 @@ export function journeyScreen(s: Save): string {
 }
 
 export function mothsScreen(s: Save): string {
-  const tag = (owned: boolean, worn: boolean, price: number, needStars?: number) =>
-    worn ? t.worn : owned ? t.wear : needStars !== undefined ? `<span class="ic">${icon.star}${needStars}</span>` : pollen(price);
+  const shown = (k: { pack?: string }) => !k.pack || shopSupported || s.owned.includes(k.pack);
+  const tag = (owned: boolean, worn: boolean, price: number, needStars?: number, pack?: ProductId) =>
+    worn ? t.worn : owned ? t.wear : pack ? `<span class="ic">${icon.gift}${t.shop.pack}</span>` : needStars !== undefined ? `<span class="ic">${icon.star}${needStars}</span>` : pollen(price);
   return `${bar(t.tabs.moths, s)}
     <div class="page">
       <h2>${t.shelfSkins}</h2>
-      <div class="shelf">${SKINS.map((k) => `<button data-do="skin:${k.id}" class="${s.skin === k.id ? 'worn' : ''}"><canvas data-skin="${k.id}" width="156" height="156"></canvas>${t.skins[k.id as keyof typeof t.skins]}<span class="tag">${tag(s.skins.includes(k.id), s.skin === k.id, k.price, k.stars)}</span></button>`).join('')}</div>
+      <div class="shelf">${SKINS.filter(shown).map((k) => `<button data-do="skin:${k.id}" class="${s.skin === k.id ? 'worn' : ''}"><canvas data-skin="${k.id}" width="156" height="156"></canvas>${t.skins[k.id as keyof typeof t.skins]}<span class="tag">${tag(has(s, 'skins', k.id), s.skin === k.id, k.price, k.stars, k.pack)}</span></button>`).join('')}</div>
       <h2>${t.shelfTrails}</h2>
-      <div class="shelf">${TRAILS.map((k) => `<button data-do="trail:${k.id}" class="${s.trail === k.id ? 'worn' : ''}"><canvas data-trail="${k.id}" width="156" height="156"></canvas>${t.trails[k.id as keyof typeof t.trails]}<span class="tag">${tag(s.trails.includes(k.id), s.trail === k.id, k.price)}</span></button>`).join('')}</div>
+      <div class="shelf">${TRAILS.filter(shown).map((k) => `<button data-do="trail:${k.id}" class="${s.trail === k.id ? 'worn' : ''}"><canvas data-trail="${k.id}" width="156" height="156"></canvas>${t.trails[k.id as keyof typeof t.trails]}<span class="tag">${tag(has(s, 'trails', k.id), s.trail === k.id, k.price, undefined, k.pack)}</span></button>`).join('')}</div>
       <h2>${t.shelfUpgrades}</h2>
       <div class="list">${(Object.keys(UPGRADES) as UpgradeId[]).map((id) => {
         const { prices } = UPGRADES[id];
@@ -91,6 +95,13 @@ export function mothsScreen(s: Save): string {
         const [name, about] = t.upgrades[id];
         return `<div class="item"><div><b>${name}</b><div class="hint">${about}</div></div>${have >= prices.length ? `<span class="count">${t.maxed}</span>` : `<button class="btn" data-do="upgrade:${id}" aria-label="${name}, ${prices[have]}">${pollen(prices[have])}</button>`}<div class="meter"><i style="width:${(have / prices.length) * 100}%"></i></div></div>`;
       }).join('')}</div>
+      ${shopSupported ? `<h2>${t.shop.title}</h2>
+      <div class="list">${PRODUCTS.map((id) => {
+        const [name, about] = t.shop.items[id];
+        return `<div class="item ${s.owned.includes(id) ? 'done' : ''}"><div><b>${name}</b><div class="hint">${about}</div></div>${s.owned.includes(id)
+          ? `<span class="count">${icon.check}</span>`
+          : `<button class="btn alt" data-do="offer:${id}" aria-label="${name}"><span>${priceOf(id) ?? t.shop.look}</span></button>`}</div>`;
+      }).join('')}</div>` : ''}
     </div>${nav('moths', s)}`;
 }
 
@@ -136,11 +147,14 @@ export function settingsScreen(s: Save, version: string): string {
       ${row(t.set.hand, seg('hand', o.hand, [['left', t.set.left], ['right', t.set.right]]))}
       ${row(t.set.pace, seg('pace', o.pace, [['calm', t.set.calm], ['normal', t.set.normal], ['brisk', t.set.brisk]]))}
       ${sw('sound')}${sw('music')}${sw('haptics')}${sw('aim')}${sw('contrast')}${sw('motion')}
+      ${adsSupported && !s.owned.includes(PLUS) ? `<button class="opt" role="switch" aria-checked="${s.adsConsent}" data-do="ads-consent"><span>${t.ads.setting}</span><span class="switch"></span></button>` : ''}
       <div class="list" style="margin-top:20px">
+        ${shopSupported ? `<button class="btn alt" data-do="restore"><span>${t.shop.restore}</span></button>` : ''}
+        <button class="btn alt" data-do="privacy"><span>${t.set.privacyTitle}</span></button>
         <button class="btn alt" data-do="tutorial"><span>${t.set.tutorial}</span></button>
         <button class="btn alt" data-do="ask-reset"><span>${t.set.reset}</span></button>
       </div>
-      <p class="hint" style="margin-top:18px">${t.set.privacy}<br>${t.set.version(version)}</p>
+      <p class="hint" style="margin-top:18px">${adsSupported ? t.set.offline : t.set.privacy}<br>${t.set.version(version)}</p>
     </div>${nav('settings', s)}`;
 }
 
@@ -158,12 +172,41 @@ export function pauseSheet(level: { mask: number; goal: number } | null): string
     <button class="btn wide" data-do="unpause">${icon.play}<span>${t.resume}</span></button></div>`;
 }
 
-export const reviveSheet = (score: number, price: number) => `<div class="sheet" role="dialog" aria-modal="true"><h2>${t.lost}</h2>
+/** The three ways on are listed plainly, with giving up first and just as easy to press. */
+export const reviveSheet = (score: number, o: { free: boolean; ad: boolean; pollen: number }) => `<div class="sheet" role="dialog" aria-modal="true"><h2>${t.lost}</h2>
   <div class="big"><span class="num">${num(score)}</span></div>
   <button class="btn alt wide" data-do="finish"><span>${t.quit}</span></button>
-  <button class="btn wide" data-do="revive">${icon.pollen}<span>${t.reviveFor(price)}</span></button></div>`;
+  ${o.free ? `<button class="btn wide" data-do="revive-free">${icon.play}<span>${t.ads.reviveFree}</span></button>` : ''}
+  ${o.ad ? `<button class="btn wide" data-do="revive-ad">${icon.ad}<span>${t.ads.revive}</span></button>` : ''}
+  ${o.pollen ? `<button class="btn wide" data-do="revive">${icon.pollen}<span>${t.reviveFor(o.pollen)}</span></button>` : ''}</div>`;
 
-export function resultSheet(r: RunResult, o: Outcome, s: Save): string {
+const seller = () => (sellerReady ? `${SELLER.name}, ${t.shop.taxId} ${SELLER.taxId}, ${SELLER.address}, ${SELLER.email}` : '');
+
+export const adConsentSheet = () => `<div class="sheet" role="dialog" aria-modal="true"><h2>${t.ads.askTitle}</h2>
+  <p>${t.ads.ask}</p><details><summary>${t.ads.more}</summary><p class="hint">${t.privacyAds}</p></details>
+  <div class="pair"><button class="btn alt" data-do="consent:no"><span>${t.ads.no}</span></button><button class="btn alt" data-do="consent:yes"><span>${t.ads.yes}</span></button></div></div>`;
+
+export const waitSheet = (text: string) => `<div class="sheet" role="status"><h2>${text}</h2></div>`;
+
+export const privacySheet = () => `<div class="sheet long" role="dialog" aria-modal="true"><h2>${t.set.privacyTitle}</h2>
+  <p>${t.privacyGame}</p>${adsSupported ? `<p>${t.privacyAds}</p>` : ''}${shopSupported ? `<p>${t.privacyShop}</p>` : ''}
+  ${seller() ? `<p class="hint">${t.shop.seller}: ${seller()}</p>` : ''}
+  <button class="btn wide" data-do="close-sheet"><span>${t.close}</span></button></div>`;
+
+/** What Turkish distance-selling rules want on screen right before the order: goods, seller, total, no withdrawal. */
+export function offerSheet(id: ProductId): string {
+  const [name, , parts] = t.shop.items[id];
+  const price = priceOf(id);
+  return `<div class="sheet long" role="dialog" aria-modal="true"><h2>${name}</h2>
+    <ul>${parts.map((p) => `<li>${p}</li>`).join('')}</ul>
+    ${price && sellerReady
+      ? `<p><b>${t.shop.total(price)}</b></p><p class="hint">${t.shop.terms}</p><p class="hint">${t.shop.minors}</p><p class="hint">${t.shop.seller}: ${seller()}</p>`
+      : `<p>${sellerReady ? t.shop.offline : t.shop.soon}</p>`}
+    <div class="pair"><button class="btn alt" data-do="close-sheet"><span>${t.set.cancel}</span></button>${price && sellerReady
+      ? `<button class="btn" data-do="buy:${id}"><span>${t.shop.pay(price)}</span></button>` : ''}</div></div>`;
+}
+
+export function resultSheet(r: RunResult, o: Outcome, s: Save, double: number): string {
   const st = r.stats;
   const failed = r.mode === 'journey' && !r.won;
   const title = failed ? t.lost : t.won[r.mode];
@@ -179,7 +222,9 @@ export function resultSheet(r: RunResult, o: Outcome, s: Save): string {
     ${r.mode === 'journey' ? goalList(o.mask, pollenGoal(r.coursePollen)) : ''}
     <div class="facts"><div><b>${num(st.pollen)}</b>${t.pollen}</div><div><b>${num(st.perfects)}</b>${t.perfect}</div><div><b>${num(st.bestFlow)}</b>${t.bestFlow}</div></div>
     ${o.bonus ? `<div class="hint">${t.bonus(o.bonus)}</div>` : ''}
+    ${o.doubled ? `<div class="hint">${t.ads.doubled(o.doubled)}</div>` : ''}
     ${news.map((n) => `<div class="news">${n}</div>`).join('')}
+    ${double ? `<button class="btn alt wide" data-do="double-ad">${icon.ad}<span>${t.ads.double(double)}</span></button>` : ''}
     <div class="pair"><button class="btn alt" data-do="home"><span>${t.home}</span></button>${hasNext
       ? `<button class="btn" data-do="level:${r.level! + 1}">${icon.play}<span>${t.next}</span></button>`
       : `<button class="btn" data-do="again">${icon.play}<span>${t.retry}</span></button>`}</div></div>`;

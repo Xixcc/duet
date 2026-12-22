@@ -2,11 +2,15 @@ import { sound } from '../audio/audio';
 import { Autopilot } from '../core/autopilot';
 import { lanternX, Sim, type SimEvent } from '../core/sim';
 import type { CourseSpec, Mode } from '../core/types';
+import { prepareAd, adsPossible, showAd } from '../monetize/ads';
+import { PLUS, type ProductId } from '../monetize/config';
+import { fake } from '../monetize/fake';
+import { loadPrices, onPurchasesChanged, ownedProducts, purchase, restore, shopSupported } from '../monetize/store';
 import { commuteSpec, dailySpec, dayKey, endlessSpec, levelSpec, WORLDS } from '../core/worlds';
 import { deviceLang, num, setLang, t } from '../i18n';
 import { SKINS, TRAILS, UPGRADES, type UpgradeId } from '../meta/catalog';
-import { applyRun, buy, buyUpgrade, claimMission, collectAchievements, fillMissions, pollenGoal } from '../meta/progress';
-import { freshSave, levelOpen, parseSave, type Save } from '../meta/save';
+import { applyRun, buy, buyUpgrade, claimMission, collectAchievements, fillMissions, pollenGoal, type RunResult } from '../meta/progress';
+import { freshSave, has, levelOpen, parseSave, setOwned, type Save } from '../meta/save';
 import { appVersion, buzz, minimizeApp, onLifecycle, ready, setHaptics, storage } from '../platform/native';
 import { drawMoth } from '../render/moth';
 import { Pacer } from '../render/pacer';
@@ -17,6 +21,8 @@ import * as ui from './screens';
 
 const KEY = 'pervane-save';
 const REVIVE_PRICE = 60;
+/** Below this, watching an ad to double the pollen is not worth anyone's time. */
+const DOUBLE_MIN = 5;
 const PACE = { calm: 0.8, normal: 1, brisk: 1.2 };
 
 type Phase = 'menu' | 'flight' | 'paused' | 'over';
@@ -51,16 +57,25 @@ export class App {
   private sheetAt = 0;
   private endTimer = 0;
   private coursePollen = 0;
+  private double = 0;
+  private busy = false;
+  private answer: ((yes: boolean) => void) | null = null;
+  readonly fake = fake;
 
   async start(): Promise<void> {
     this.save = parseSave(await storage.get(KEY));
     fillMissions(this.save);
+    if (this.save.pending) {
+      applyRun(this.save, this.save.pending);
+      this.persist();
+    }
     setLang(this.save.settings.lang ?? deviceLang());
     this.view = new Renderer($('stage') as HTMLCanvasElement, this.look());
     this.view.setQuality(this.pacer.quality);
     this.applySettings();
     this.bind();
     await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 800))]);
+    void this.openShop();
     void appVersion().then((v) => (this.version = v));
     if (this.save.tutorialDone) this.showMenu('play');
     else this.startTutorial();
@@ -223,6 +238,88 @@ export class App {
     this.begin(run, new Sim(spec, this.perks()));
   }
 
+  // ---------------------------------------------------------------- shop and ads
+
+  private async openShop(): Promise<void> {
+    if (!shopSupported) return;
+    onPurchasesChanged(() => void this.syncOwned());
+    await Promise.all([this.syncOwned(), loadPrices()]);
+    if (this.phase === 'menu' && this.tab === 'moths') this.draw();
+  }
+
+  /** Asks the store what is owned. No answer (offline) changes nothing. */
+  private async syncOwned(ask = ownedProducts): Promise<boolean> {
+    const owned = await ask();
+    if (!owned) return false;
+    const before = this.save.owned.join();
+    setOwned(this.save, owned);
+    if (before !== this.save.owned.join()) this.ownedChanged();
+    return true;
+  }
+
+  private ownedChanged(): void {
+    this.view.look = this.look();
+    this.persist();
+    if (this.phase === 'menu') this.draw();
+  }
+
+  private async order(id: ProductId): Promise<void> {
+    this.busy = true;
+    const r = await purchase(id);
+    this.busy = false;
+    if (r === 'bought') {
+      setOwned(this.save, [...this.save.owned, id]);
+      this.ownedChanged();
+      $('sheet').innerHTML = '';
+      sound.play('buy');
+      buzz('success');
+    }
+    this.toast(t.shop[r]);
+  }
+
+  /** Asks once before the very first ad; nothing is sent anywhere until the answer is yes. */
+  private async agreed(): Promise<boolean> {
+    if (this.save.adsConsent) return true;
+    this.sheet(ui.adConsentSheet());
+    const yes = await new Promise<boolean>((r) => (this.answer = r));
+    this.answer = null;
+    if (yes) {
+      this.save.adsConsent = true;
+      this.persist();
+    }
+    return yes;
+  }
+
+  /** Runs an ad the player asked for and then puts the sheet they came from back, reward or not. */
+  private async watchAd(): Promise<boolean> {
+    const before = $('sheet').innerHTML;
+    if (!(await this.agreed())) {
+      this.sheet(before);
+      return false;
+    }
+    this.busy = true;
+    this.sheet(ui.waitSheet(t.ads.loading));
+    sound.suspend();
+    const r = await showAd();
+    sound.resume();
+    this.busy = false;
+    this.sheet(before);
+    if (r === 'failed') this.toast(t.ads.none);
+    else if (r === 'dismissed') this.toast(t.ads.early);
+    return r === 'rewarded';
+  }
+
+  private canAd(): boolean {
+    return !this.save.owned.includes(PLUS) && adsPossible();
+  }
+
+  private revive(): void {
+    this.save.pending = null;
+    this.sim.revive();
+    this.unpause();
+    this.checkpoint();
+  }
+
   private startTutorial(): void {
     const sim = new Sim({ ...levelSpec(0), lives: 99, seed: 4242, difficulty: 0, length: Infinity });
     this.begin({ mode: 'journey', level: null, stops: null, day: null }, sim, false);
@@ -315,24 +412,33 @@ export class App {
     sound.play(won ? 'win' : 'lose');
     buzz(won ? 'success' : 'heavy');
     if (won) for (let k = 0; k < 4; k++) this.view.burst(s.lantern.x, s.lantern.y, ['#ffd166', '#ff8f7a', '#8fe3c8', '#ffffff'][k], 16, 190);
-    const offer = !won && !s.continued && (this.run!.mode === 'endless' || this.run!.mode === 'daily') && s.best >= 5 && this.save.pollen >= REVIVE_PRICE;
+    const ways = { free: this.save.owned.includes(PLUS), ad: this.canAd(), pollen: this.save.pollen >= REVIVE_PRICE ? REVIVE_PRICE : 0 };
+    if (ways.free) ways.pollen = 0;
+    const offer = !won && !s.continued && (this.run!.mode === 'endless' || this.run!.mode === 'daily') && s.best >= 5 && (ways.free || ways.ad || ways.pollen > 0);
+    if (ways.ad && this.save.adsConsent) void prepareAd();
     if (!offer) this.settle(won, won ? 1000 : 700);
     else {
+      this.save.pending = this.result(false);
       this.persist();
-      this.endTimer = window.setTimeout(() => this.sheet(ui.reviveSheet(s.stats.score, REVIVE_PRICE)), 700);
+      this.endTimer = window.setTimeout(() => this.sheet(ui.reviveSheet(s.stats.score, ways)), 700);
     }
+  }
+
+  private result(won: boolean): RunResult {
+    return { ...this.run!, won, stats: this.sim.stats, coursePollen: this.coursePollen };
   }
 
   /** Books the run at once; only the sheet waits, so closing the app here loses nothing. */
   private settle(won: boolean, delay: number): void {
-    const r = { ...this.run!, won, stats: this.sim.stats, coursePollen: this.coursePollen };
+    const r = this.result(won);
     const out = applyRun(this.save, r);
     this.persist();
+    this.double = this.canAd() && r.stats.pollen >= DOUBLE_MIN ? r.stats.pollen : 0;
     this.phase = 'over';
     clearTimeout(this.endTimer);
     this.endTimer = window.setTimeout(() => {
       sound.setCalm(true);
-      this.sheet(ui.resultSheet(r, out, this.save));
+      this.sheet(ui.resultSheet(r, out, this.save, this.double));
     }, delay);
   }
 
@@ -407,6 +513,7 @@ export class App {
 
   private sheet(html: string): void {
     $('sheet').innerHTML = html;
+    $('toast').classList.remove('on');
     this.sheetAt = performance.now();
   }
 
@@ -529,6 +636,8 @@ export class App {
   }
 
   private goBack(): void {
+    if (this.busy) return;
+    if (this.answer) return this.act('consent:no');
     if (this.phase === 'flight') this.pause();
     else if (this.phase === 'paused') this.act(this.tut >= 0 ? 'unpause' : 'save-exit');
     else if (this.phase === 'over') {
@@ -540,6 +649,7 @@ export class App {
   }
 
   act(cmd: string): void {
+    if (this.busy) return;
     const [name, a, b] = cmd.split(':');
     const s = this.save;
     if (name !== 'pause') sound.play('tap');
@@ -563,16 +673,58 @@ export class App {
       case 'revive':
         if (s.pollen < REVIVE_PRICE) break;
         s.pollen -= REVIVE_PRICE;
-        this.sim.revive();
-        this.unpause();
-        this.checkpoint();
+        this.revive();
+        break;
+      case 'revive-free': if (s.owned.includes(PLUS)) this.revive(); break;
+      case 'revive-ad': void this.watchAd().then((ok) => ok && this.revive()); break;
+      case 'double-ad': {
+        const n = this.double;
+        void this.watchAd().then((ok) => {
+          if (!ok || !n) return;
+          this.double = 0;
+          s.pollen += n;
+          this.persist();
+          $('sheet').querySelector('[data-do="double-ad"]')?.remove();
+          this.toast(t.ads.doubled(n));
+        });
+        break;
+      }
+      case 'consent': this.answer?.(a === 'yes'); break;
+      case 'ads-consent':
+        if (s.adsConsent) {
+          s.adsConsent = false;
+          this.persist();
+          this.draw();
+        } else void this.agreed().then(() => {
+          $('sheet').innerHTML = '';
+          this.draw();
+        });
+        break;
+      case 'privacy': this.sheet(ui.privacySheet()); break;
+      case 'offer':
+        this.sheet(ui.offerSheet(a as ProductId));
+        // Prices may have failed to load while the phone was offline.
+        void loadPrices().then(() => $('sheet').querySelector('.long') && this.phase === 'menu' && !this.busy && ($('sheet').innerHTML = ui.offerSheet(a as ProductId)));
+        break;
+      case 'buy': void this.order(a as ProductId); break;
+      case 'restore':
+        this.busy = true;
+        void this.syncOwned(restore).then((ok) => {
+          this.busy = false;
+          this.toast(ok ? (s.owned.length ? t.shop.restored : t.shop.nothing) : t.shop.offline);
+        });
         break;
       case 'tutorial': this.startTutorial(); break;
       case 'skip-tutorial': this.finishTutorial(); break;
       case 'skin':
       case 'trail': {
         const shelf = name === 'skin' ? 'skins' : 'trails';
-        const had = s[shelf].includes(a);
+        const had = has(s, shelf, a);
+        const pack = (name === 'skin' ? SKINS : TRAILS).find((k) => k.id === a)?.pack;
+        if (pack && !had) {
+          this.act(`offer:${pack}`);
+          break;
+        }
         if (!buy(s, shelf, a)) {
           const stars = SKINS.find((k) => k.id === a && name === 'skin')?.stars;
           this.toast(stars ? t.needStars(stars) : t.notEnough);
@@ -616,8 +768,9 @@ export class App {
       case 'ask-reset': this.sheet(ui.resetSheet()); break;
       case 'close-sheet': $('sheet').innerHTML = ''; break;
       case 'reset': {
-        const { settings } = s;
-        this.save = { ...freshSave(), settings, tutorialDone: true };
+        // Purchases and the ad choice are not progress.
+        const { settings, owned, adsConsent } = s;
+        this.save = { ...freshSave(), settings, owned, adsConsent, tutorialDone: true };
         fillMissions(this.save);
         this.applySettings();
         this.persist();

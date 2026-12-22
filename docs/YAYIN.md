@@ -1,5 +1,7 @@
 # Mağazaya çıkış
 
+**Reklam ve satış için önce [GELIR.md](GELIR.md) dosyasındaki adımları bitir.** `npm run release:check` eksikleri söyler.
+
 ## Önce karar ver
 Uygulama kimliği `com.xixcc.pervane`. **İlk yayından sonra değiştirilemez.** Değiştireceksen şimdi değiştir: `capacitor.config.ts`, `android/app/build.gradle` (`namespace`, `applicationId`), `android/app/src/main/res/values/strings.xml`, `MainActivity.java` paketi ve Xcode'da *Bundle Identifier*. "Pervane" adının iki mağazada da boş olduğunu kontrol et.
 
@@ -18,8 +20,13 @@ Uygulama kimliği `com.xixcc.pervane`. **İlk yayından sonra değiştirilemez.*
 4. *Product > Archive*, ardından App Store Connect'e yükle ve TestFlight'ta dene.
 
 ## Formlar
-- Veri toplama: **yok** (`docs/PRIVACY.md` dosyasını herkese açık bir adreste yayımla).
-- Reklam ve uygulama içi satın alma: **yok**. Şifreleme muafiyeti `Info.plist` içinde işaretli.
+- **Gizlilik adresi:** `docs/PRIVACY.md` içindeki boşlukları doldur, herkese açık bir adreste yayımla.
+- **Reklam: var. Uygulama içi satın alma: var.**
+- **Play veri güvenliği / App Store gizlilik etiketi:** Google AdMob nedeniyle yaklaşık konum (IP), cihaz kimlikleri ve tanılama, uygulama etkileşimi. Amaç: reklam. Google'ın AdMob için yayımladığı güncel listeyi esas al. Reklam kimliği: **kullanılmıyor**. iOS'ta takip (tracking): **yok**.
+- **Hedef kitle (Play):** Dürüst yanıtla. Çocukları seçersen Aile politikası uygulanır; reklam ayarları buna göre kuruldu, ama AdMob SDK sürümünün Google'ın sertifikalı listesinde olduğunu kontrol et.
+- **App Store:** *Kids* kategorisini seçme; o kategori ek ebeveyn kapısı ister, oyunda yok.
+- **Yaş derecelendirme formu:** rastgele ücretli öğe **yok**, dijital satın alma **var**, reklam **var**.
+- Şifreleme muafiyeti `Info.plist` içinde işaretli.
 
 ## Her yeni sürümde
 `package.json`, `android/app/build.gradle` (`versionCode` +1, `versionName`) ve Xcode'da *Version* ile *Build* değerlerini artır.

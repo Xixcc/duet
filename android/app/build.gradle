@@ -67,3 +67,10 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// A store build must not go out with test ads or without the seller's details.
+def releaseCheck = tasks.register('releaseCheck', Exec) {
+    workingDir rootProject.file('..')
+    commandLine 'node', 'scripts/release-check.mjs'
+}
+tasks.configureEach { if (name == 'preReleaseBuild') dependsOn releaseCheck }

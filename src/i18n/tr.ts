@@ -34,8 +34,8 @@ export const tr = {
     web: 'Ağlara değme', moving: 'Bu fener gezer: gelmesini bekle', walls: 'Cam kenarlardan sekersin', bat: 'Yarasa geçsin, sonra uç',
     reversing: 'Bu fener dönüş yönünü değiştirir', fading: 'Bu fener söner: oyalanma', wind: 'Rüzgâr yolunu büker, çizgi gösterir', swift: 'Bu fener hızlı döndürür',
   },
-  skins: { cream: 'Krem', rose: 'Gül', mint: 'Nane', tile: 'Çini', tiger: 'Kaplan', luna: 'Ay', ember: 'Kor', paper: 'Kâğıt', atlas: 'Atlas', night: 'Gece' },
-  trails: { dust: 'Işık tozu', ribbon: 'Kurdele', petal: 'Yaprak', spark: 'Kıvılcım', snow: 'Kar', tulip: 'Lale' },
+  skins: { cream: 'Krem', rose: 'Gül', mint: 'Nane', tile: 'Çini', tiger: 'Kaplan', luna: 'Ay', ember: 'Kor', paper: 'Kâğıt', atlas: 'Atlas', night: 'Gece', pearl: 'Sedef', turquoise: 'Firuze', amber: 'Kehribar' },
+  trails: { dust: 'Işık tozu', ribbon: 'Kurdele', petal: 'Yaprak', spark: 'Kıvılcım', snow: 'Kar', tulip: 'Lale', firefly: 'Ateşböceği' },
   shelfSkins: 'Pervaneler', shelfTrails: 'İzler', shelfUpgrades: 'Güçler', worn: 'Üstünde', wear: 'Giy', needStars: (n: number) => `${n} yıldız`,
   maxed: 'Tamam', notEnough: 'Polenin yetmiyor', bought: 'Senin oldu',
   upgrades: {
@@ -62,8 +62,31 @@ export const tr = {
     language: 'Dil', sound: 'Ses', music: 'Müzik', haptics: 'Titreşim', hand: 'Kullandığın el', left: 'Sol', right: 'Sağ',
     pace: 'Tempo', calm: 'Sakin', normal: 'Normal', brisk: 'Hızlı', aim: 'Uçuş çizgisi', contrast: 'Yüksek kontrast', motion: 'Hareketli efektler',
     reset: 'İlerlemeyi sil', resetAsk: 'Her şey silinsin mi? Bu geri alınamaz.', resetYes: 'Evet, sil', cancel: 'Vazgeç', tutorial: 'Alıştırmayı yeniden oyna',
-    privacy: 'Reklam yok, internet gerekmez, hiçbir verin toplanmaz.', version: (v: string) => `Sürüm ${v}`,
+    privacy: 'Reklam yok, internet gerekmez, hiçbir verin toplanmaz.', offline: 'İnternet gerekmez. Reklam yalnızca sen istersen açılır.', privacyTitle: 'Gizlilik ve bilgiler', version: (v: string) => `Sürüm ${v}`,
   },
+  ads: {
+    setting: 'Ödüllü reklamlar', revive: 'Reklam izle ve sürdür', reviveFree: 'Ücretsiz sürdür',
+    double: (n: number) => `Reklam izle: +${n} polen`, doubled: (n: number) => `Uçuş poleni iki katı: +${n}`,
+    askTitle: 'Reklam açılsın mı?',
+    ask: 'Reklamı Google gösterir. Bunun için internet kullanılır; IP adresin ve cihaz bilgilerin Google\'a gider, yurt dışında işlenebilir. Reklamlar kişiselleştirilmez.',
+    more: 'Ayrıntılar', yes: 'İzin ver', no: 'İzin verme', loading: 'Reklam açılıyor…', none: 'Şu an reklam yok', early: 'Reklam bitmeden kapandı, ödül verilmedi',
+  },
+  shop: {
+    title: 'Paketler', pack: 'Paket', look: 'İncele', restore: 'Satın alımları geri yükle', restored: 'Satın alımların geri geldi', nothing: 'Bu hesapta satın alım yok',
+    offline: 'Mağazaya ulaşılamadı. Bağlantını kontrol edip yeniden dene.', soon: 'Bu paket henüz satışta değil.',
+    items: {
+      pervane_arti: ['Pervane Artı', 'Ödüller reklamsız gelir', ['Her uçuşun poleni iki kat', 'Sonsuz ve Günün uçuşu\'nda uçuş başına bir ücretsiz devam', 'Reklam düğmeleri kalkar']],
+      pervane_sedef: ['Sedef paketi', '3 pervane ve 1 iz', ['Pervaneler: Sedef, Firuze, Kehribar', 'İz: Ateşböceği', 'Yalnızca görünüm, oyunu kolaylaştırmaz']],
+    } as Record<'pervane_arti' | 'pervane_sedef', [string, string, string[]]>,
+    total: (p: string) => `Toplam ${p}, vergiler dahil. Bir kez ödenir, abonelik değildir.`,
+    terms: 'Düğmeye basıp mağazada onayladığında ödeme yükümlülüğü doğar. İçerik anında teslim edildiği için cayma hakkı kullanılamaz (Mesafeli Sözleşmeler Yönetmeliği m. 15/1-ğ). Mağazanın kendi iade yolu ve ayıplı içerikten doğan hakların saklıdır.',
+    minors: '18 yaşından küçüksen önce anne babandan ya da vasinden izin al.',
+    seller: 'Satıcı', taxId: 'Vergi/MERSİS no', pay: (p: string) => `Satın al: ${p}`,
+    bought: 'Senin oldu. Teşekkürler!', pending: 'Ödeme onayı bekleniyor. Onaylanınca paket açılır.', cancelled: 'Satın alma iptal edildi', failed: 'Satın alma tamamlanamadı',
+  },
+  privacyGame: 'İlerlemen ve ayarların yalnızca bu cihazda durur. Hesap ve analiz yok.',
+  privacyAds: 'Reklam yalnızca izin verdikten sonra ve düğmesine bastığında açılır. Bunun için Google AdMob; IP adresini, cihaz ve uygulama bilgilerini, reklamla etkileşimini işler. Reklam kimliğin kullanılmaz, reklamlar kişiselleştirilmez ve herkese uygun içerikle sınırlıdır. İznini Ayarlar\'dan geri alabilirsin; reklamsız da oynarsın.',
+  privacyShop: 'Satın alımı Google Play veya App Store yürütür. Kart bilgilerin oyuna gelmez.',
   a11y: { pause: 'Duraklat', stars: (n: number) => `${n} yıldız`, locked: 'Kilitli' },
 };
 export type Dict = typeof tr;

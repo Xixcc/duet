@@ -1,6 +1,8 @@
 import type { Snapshot } from '../core/sim';
 import { LEVELS_PER_WORLD, LEVEL_COUNT, UNLOCK_AFTER } from '../core/worlds';
+import { PRODUCTS } from '../monetize/config';
 import { SKINS, TRAILS, UPGRADES, type UpgradeId } from './catalog';
+import type { RunResult } from './progress';
 
 export type Lang = 'tr' | 'en';
 
@@ -42,6 +44,12 @@ export interface Save {
   tutorialDone: boolean;
   /** One-time tips already shown. */
   hints: string[];
+  /** Store purchases last confirmed by the store, so they also work offline. */
+  owned: string[];
+  /** The player agreed to rewarded ads. Can be taken back in Settings. */
+  adsConsent: boolean;
+  /** A lost flight still waiting for a second chance; booked on the next start if the app dies here. */
+  pending: RunResult | null;
   run: { snapshot: Snapshot; level: number | null; stops: number | null; day: string | null } | null;
 }
 
@@ -62,6 +70,9 @@ export function freshSave(): Save {
     totals: { runs: 0, hops: 0, pollen: 0, perfects: 0, skips: 0, stations: 0, bestFlow: 0, time: 0, commutes: 0, dailies: 0 },
     tutorialDone: false,
     hints: [],
+    owned: [],
+    adsConsent: false,
+    pending: null,
     run: null,
   };
 }
@@ -82,16 +93,29 @@ export function parseSave(text: string | null): Save {
   out.levels = base.levels.map((_, i) => (Array.isArray(list) && Number.isInteger(list[i]) ? list[i] & 7 : 0));
   out.skins = [...new Set(['cream', ...out.skins])].filter((id) => SKINS.some((s) => s.id === id));
   out.trails = [...new Set(['dust', ...out.trails])].filter((id) => TRAILS.some((s) => s.id === id));
-  if (!out.skins.includes(out.skin)) out.skin = 'cream';
-  if (!out.trails.includes(out.trail)) out.trail = 'dust';
+  setOwned(out, out.owned);
   for (const id of Object.keys(UPGRADES) as UpgradeId[]) {
     out.upgrades[id] = Math.max(0, Math.min(UPGRADES[id].prices.length, Math.floor(out.upgrades[id])));
   }
   if (out.settings.lang !== 'tr' && out.settings.lang !== 'en') out.settings.lang = null;
   out.missions = out.missions.filter((m) => typeof m?.id === 'string' && Number.isFinite(m.progress));
   const run = (raw as Partial<Save>).run;
+  const wait = (raw as Partial<Save>).pending;
+  out.pending = wait?.stats && Number.isFinite(wait.stats.pollen) && Number.isFinite(wait.stats.score) ? wait : null;
   out.run = run?.snapshot?.v === 1 && run.snapshot.spec && run.snapshot.stats ? run : null;
   return out;
+}
+
+export function has(s: Save, shelf: 'skins' | 'trails', id: string): boolean {
+  const pack = (shelf === 'skins' ? SKINS : TRAILS).find((k) => k.id === id)?.pack;
+  return pack ? s.owned.includes(pack) : s[shelf].includes(id);
+}
+
+/** Takes over the store's list; a refunded pack comes off the moth. */
+export function setOwned(s: Save, owned: string[]): void {
+  s.owned = PRODUCTS.filter((id) => owned.includes(id));
+  if (!has(s, 'skins', s.skin)) s.skin = 'cream';
+  if (!has(s, 'trails', s.trail)) s.trail = 'dust';
 }
 
 function merge(base: unknown, raw: unknown): unknown {

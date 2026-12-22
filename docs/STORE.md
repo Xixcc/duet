@@ -21,7 +21,7 @@
 > • Bitmeyen Sonsuz modu ve her gün yenilenen Günün uçuşu
 > • 10 pervane, 6 iz, görevler ve başarımlar
 >
-> Reklam yok. Satın alma yok. Veri toplama yok.
+> Kendiliğinden açılan reklam yok. İstersen ödül için reklam izlersin. İsteğe bağlı, bir kez ödenen iki paket var; rastgele kutu ve abonelik yok.
 
 ## English
 - **Name (30):** Pervane: Light to Light
@@ -44,4 +44,4 @@
 > • An Endless mode and a Daily flight that changes every day
 > • 10 moths, 6 trails, missions and achievements
 >
-> No ads. No purchases. No data collection.
+> No ads that open by themselves; watch one for a reward only if you want to. Two optional one-time packs, no loot boxes, no subscription.

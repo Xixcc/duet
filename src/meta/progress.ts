@@ -1,8 +1,9 @@
 import type { RunStats } from '../core/sim';
 import type { Mode } from '../core/types';
 import { LEVELS_PER_WORLD } from '../core/worlds';
+import { PLUS } from '../monetize/config';
 import { SKINS, TRAILS, UPGRADES, type UpgradeId } from './catalog';
-import { totalStars, worldOpen, type Save } from './save';
+import { has, totalStars, worldOpen, type Save } from './save';
 
 export interface RunResult {
   mode: Mode;
@@ -117,6 +118,8 @@ export interface Outcome {
   newStars: number;
   record: boolean;
   bonus: number;
+  /** The flight's pollen a second time, from Pervane Artı. */
+  doubled: number;
   achievements: Achievement[];
   missionsReady: number;
   worldOpened: number | null;
@@ -131,10 +134,12 @@ function dayBefore(day: string): string {
 
 export function applyRun(s: Save, r: RunResult): Outcome {
   const { stats } = r;
-  const out: Outcome = { mask: 0, newStars: 0, record: false, bonus: 0, achievements: [], missionsReady: 0, worldOpened: null };
+  const out: Outcome = { mask: 0, newStars: 0, record: false, bonus: 0, doubled: 0, achievements: [], missionsReady: 0, worldOpened: null };
   const openBefore = [0, 1, 2, 3, 4].filter((w) => worldOpen(s, w)).length;
   s.run = null;
-  s.pollen += stats.pollen;
+  s.pending = null;
+  if (s.owned.includes(PLUS)) out.doubled = stats.pollen;
+  s.pollen += stats.pollen + out.doubled;
 
   const t = s.totals;
   t.runs++;
@@ -205,10 +210,11 @@ export function buy(s: Save, shelf: Shelf, id: string): boolean {
     if (shelf === 'skins') s.skin = id;
     else s.trail = id;
   };
-  if (s[shelf].includes(id)) {
+  if (has(s, shelf, id)) {
     pick();
     return true;
   }
+  if (def.pack) return false;
   const stars = 'stars' in def ? def.stars : undefined;
   if (stars !== undefined ? totalStars(s) < stars : s.pollen < def.price) return false;
   if (stars === undefined) s.pollen -= def.price;
