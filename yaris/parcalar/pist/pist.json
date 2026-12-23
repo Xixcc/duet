@@ -1,0 +1,859 @@
+{
+ "ozet": {
+  "uzunluk_m": 20755,
+  "yukseklik_farki_m": 285.7,
+  "en_dik_cikis_yuzde": 17.5,
+  "en_dik_inis_yuzde": -16.9,
+  "ornek_tur_sn": {
+   "kuru": 524.6,
+   "islak": 635.4
+  },
+  "en_yuksek_hiz_kmh": 299,
+  "karusel_m": [
+   11054,
+   11180
+  ]
+ },
+ "parcalar": [
+  {
+   "dosya": "01-hatzenbach",
+   "ad": "Hatzenbach",
+   "baslangic_m": 0,
+   "uzunluk_m": 518,
+   "konum_blender": [
+    -712.943,
+    -2430.354,
+    243.535
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 1.3,
+    "en_dik_inis": -2.5
+   },
+   "en_dar_yaricap_m": 40,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 75,
+    "islak": 59
+   }
+  },
+  {
+   "dosya": "02-hocheichen",
+   "ad": "Hocheichen",
+   "baslangic_m": 518,
+   "uzunluk_m": 342,
+   "konum_blender": [
+    -1110.381,
+    -2204.064,
+    239.883
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -7.6
+   },
+   "en_dar_yaricap_m": 49,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 83,
+    "islak": 66
+   }
+  },
+  {
+   "dosya": "03-quiddelbacher-hohe",
+   "ad": "Quiddelbacher Höhe",
+   "baslangic_m": 860,
+   "uzunluk_m": 362,
+   "konum_blender": [
+    -1338.875,
+    -1980.022,
+    220.741
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 8.8,
+    "en_dik_inis": -3.6
+   },
+   "en_dar_yaricap_m": 304,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 188,
+    "islak": 164
+   }
+  },
+  {
+   "dosya": "04-flugplatz",
+   "ad": "Flugplatz",
+   "baslangic_m": 1222,
+   "uzunluk_m": 830,
+   "konum_blender": [
+    -1602.096,
+    -1736.017,
+    225.646
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 11.2,
+    "en_dik_inis": -11.9
+   },
+   "en_dar_yaricap_m": 84,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 108,
+    "islak": 86
+   }
+  },
+  {
+   "dosya": "05-schwedenkreuz",
+   "ad": "Schwedenkreuz",
+   "baslangic_m": 2052,
+   "uzunluk_m": 812,
+   "konum_blender": [
+    -1653.129,
+    -956.256,
+    235.938
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 1.6,
+    "en_dik_inis": -9.3
+   },
+   "en_dar_yaricap_m": 169,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 136,
+    "islak": 108
+   }
+  },
+  {
+   "dosya": "06-aremberg",
+   "ad": "Aremberg",
+   "baslangic_m": 2864,
+   "uzunluk_m": 294,
+   "konum_blender": [
+    -2070.601,
+    -301.921,
+    197.423
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -5.9
+   },
+   "en_dar_yaricap_m": 55,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 88,
+    "islak": 70
+   }
+  },
+  {
+   "dosya": "07-fuchsrohre",
+   "ad": "Fuchsröhre",
+   "baslangic_m": 3158,
+   "uzunluk_m": 634,
+   "konum_blender": [
+    -1974.742,
+    -131.438,
+    180.715
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -11.6
+   },
+   "en_dar_yaricap_m": 113,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 126,
+    "islak": 100
+   }
+  },
+  {
+   "dosya": "08-adenauer-forst",
+   "ad": "Adenauer Forst",
+   "baslangic_m": 3792,
+   "uzunluk_m": 882,
+   "konum_blender": [
+    -1485.011,
+    261.146,
+    134.065
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 3.8,
+    "en_dik_inis": -6.2
+   },
+   "en_dar_yaricap_m": 32,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 67,
+    "islak": 53
+   }
+  },
+  {
+   "dosya": "09-metzgesfeld",
+   "ad": "Metzgesfeld",
+   "baslangic_m": 4674,
+   "uzunluk_m": 646,
+   "konum_blender": [
+    -1114.294,
+    977.694,
+    127.109
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 2.1,
+    "en_dik_inis": -3.8
+   },
+   "en_dar_yaricap_m": 47,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 81,
+    "islak": 64
+   }
+  },
+  {
+   "dosya": "10-kallenhard",
+   "ad": "Kallenhard",
+   "baslangic_m": 5320,
+   "uzunluk_m": 424,
+   "konum_blender": [
+    -975.542,
+    1479.064,
+    120.044
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 1.7,
+    "en_dik_inis": -11.0
+   },
+   "en_dar_yaricap_m": 40,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 74,
+    "islak": 59
+   }
+  },
+  {
+   "dosya": "11-spiegelkurve",
+   "ad": "Spiegelkurve",
+   "baslangic_m": 5744,
+   "uzunluk_m": 244,
+   "konum_blender": [
+    -1019.158,
+    1705.377,
+    99.42
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -16.9
+   },
+   "en_dar_yaricap_m": 69,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 98,
+    "islak": 78
+   }
+  },
+  {
+   "dosya": "12-dreifach-rechts",
+   "ad": "Dreifach-Rechts",
+   "baslangic_m": 5988,
+   "uzunluk_m": 298,
+   "konum_blender": [
+    -898.259,
+    1906.33,
+    68.637
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -14.1
+   },
+   "en_dar_yaricap_m": 73,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 101,
+    "islak": 80
+   }
+  },
+  {
+   "dosya": "13-wehrseifen",
+   "ad": "Wehrseifen",
+   "baslangic_m": 6286,
+   "uzunluk_m": 482,
+   "konum_blender": [
+    -648.379,
+    1929.538,
+    45.201
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0.1,
+    "en_dik_inis": -10.7
+   },
+   "en_dar_yaricap_m": 23,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 56,
+    "islak": 45
+   }
+  },
+  {
+   "dosya": "14-breidscheid",
+   "ad": "Breidscheid",
+   "baslangic_m": 6768,
+   "uzunluk_m": 346,
+   "konum_blender": [
+    -256.53,
+    1867.372,
+    14.314
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 2.4,
+    "en_dik_inis": -10.8
+   },
+   "en_dar_yaricap_m": 46,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 80,
+    "islak": 64
+   }
+  },
+  {
+   "dosya": "15-ex-muhle",
+   "ad": "Ex-Mühle",
+   "baslangic_m": 7114,
+   "uzunluk_m": 358,
+   "konum_blender": [
+    27.422,
+    1939.722,
+    1.422
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 7.6,
+    "en_dik_inis": 0
+   },
+   "en_dar_yaricap_m": 36,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 70,
+    "islak": 56
+   }
+  },
+  {
+   "dosya": "16-lauda-links",
+   "ad": "Lauda-Links",
+   "baslangic_m": 7472,
+   "uzunluk_m": 406,
+   "konum_blender": [
+    272.787,
+    2132.726,
+    15.551
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 8.7,
+    "en_dik_inis": -4.7
+   },
+   "en_dar_yaricap_m": 97,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 117,
+    "islak": 93
+   }
+  },
+  {
+   "dosya": "17-bergwerk",
+   "ad": "Bergwerk",
+   "baslangic_m": 7878,
+   "uzunluk_m": 494,
+   "konum_blender": [
+    645.652,
+    2273.121,
+    28.876
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 17.5,
+    "en_dik_inis": -4.4
+   },
+   "en_dar_yaricap_m": 49,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 83,
+    "islak": 66
+   }
+  },
+  {
+   "dosya": "18-senkenlinks",
+   "ad": "Senkenlinks",
+   "baslangic_m": 8372,
+   "uzunluk_m": 690,
+   "konum_blender": [
+    803.556,
+    1976.627,
+    58.534
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 7.7,
+    "en_dik_inis": -1.1
+   },
+   "en_dar_yaricap_m": 133,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 136,
+    "islak": 109
+   }
+  },
+  {
+   "dosya": "19-kesselchen",
+   "ad": "Kesselchen",
+   "baslangic_m": 9062,
+   "uzunluk_m": 632,
+   "konum_blender": [
+    1303.707,
+    1608.645,
+    82.309
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 10.5,
+    "en_dik_inis": 0
+   },
+   "en_dar_yaricap_m": 227,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 174,
+    "islak": 142
+   }
+  },
+  {
+   "dosya": "20-mutkurve",
+   "ad": "Mutkurve",
+   "baslangic_m": 9694,
+   "uzunluk_m": 464,
+   "konum_blender": [
+    1902.722,
+    1457.216,
+    135.927
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 11.2,
+    "en_dik_inis": 0
+   },
+   "en_dar_yaricap_m": 84,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 108,
+    "islak": 86
+   }
+  },
+  {
+   "dosya": "21-klostertal",
+   "ad": "Klostertal",
+   "baslangic_m": 10158,
+   "uzunluk_m": 350,
+   "konum_blender": [
+    2319.356,
+    1455.927,
+    178.246
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 7.6,
+    "en_dik_inis": 0
+   },
+   "en_dar_yaricap_m": 110,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 124,
+    "islak": 99
+   }
+  },
+  {
+   "dosya": "22-steilstrecke",
+   "ad": "Steilstrecke",
+   "baslangic_m": 10508,
+   "uzunluk_m": 368,
+   "konum_blender": [
+    2624.737,
+    1603.649,
+    199.21
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 6.2,
+    "en_dik_inis": -2.4
+   },
+   "en_dar_yaricap_m": 40,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 74,
+    "islak": 59
+   }
+  },
+  {
+   "dosya": "23-caracciola-karussell",
+   "ad": "Caracciola-Karussell",
+   "baslangic_m": 10876,
+   "uzunluk_m": 704,
+   "konum_blender": [
+    2680.385,
+    1461.027,
+    204.325
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 11.6,
+    "en_dik_inis": -3.3
+   },
+   "en_dar_yaricap_m": 32,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 80,
+    "islak": 62
+   }
+  },
+  {
+   "dosya": "24-hohe-acht",
+   "ad": "Hohe Acht",
+   "baslangic_m": 11580,
+   "uzunluk_m": 672,
+   "konum_blender": [
+    2926.757,
+    1483.422,
+    225.065
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 12.6,
+    "en_dik_inis": -2.9
+   },
+   "en_dar_yaricap_m": 53,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 86,
+    "islak": 68
+   }
+  },
+  {
+   "dosya": "25-hedwigshohe",
+   "ad": "Hedwigshöhe",
+   "baslangic_m": 12252,
+   "uzunluk_m": 206,
+   "konum_blender": [
+    3342.4,
+    1836.979,
+    278.639
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -7.8
+   },
+   "en_dar_yaricap_m": 100,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 118,
+    "islak": 94
+   }
+  },
+  {
+   "dosya": "26-wippermann",
+   "ad": "Wippermann",
+   "baslangic_m": 12458,
+   "uzunluk_m": 346,
+   "konum_blender": [
+    3526.646,
+    1757.216,
+    269.273
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -8.3
+   },
+   "en_dar_yaricap_m": 56,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 88,
+    "islak": 71
+   }
+  },
+  {
+   "dosya": "27-eschbach",
+   "ad": "Eschbach",
+   "baslangic_m": 12804,
+   "uzunluk_m": 376,
+   "konum_blender": [
+    3790.143,
+    1558.927,
+    248.248
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -12.6
+   },
+   "en_dar_yaricap_m": 48,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 82,
+    "islak": 66
+   }
+  },
+  {
+   "dosya": "28-brunnchen",
+   "ad": "Brünnchen",
+   "baslangic_m": 13180,
+   "uzunluk_m": 334,
+   "konum_blender": [
+    3818.808,
+    1230.297,
+    218.32
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 5.8,
+    "en_dik_inis": -8.4
+   },
+   "en_dar_yaricap_m": 49,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 82,
+    "islak": 66
+   }
+  },
+  {
+   "dosya": "29-eiskurve",
+   "ad": "Eiskurve",
+   "baslangic_m": 13514,
+   "uzunluk_m": 540,
+   "konum_blender": [
+    3924.313,
+    981.246,
+    205.98
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 5.9,
+    "en_dik_inis": -8.2
+   },
+   "en_dar_yaricap_m": 50,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 83,
+    "islak": 66
+   }
+  },
+  {
+   "dosya": "30-pflanzgarten",
+   "ad": "Pflanzgarten",
+   "baslangic_m": 14054,
+   "uzunluk_m": 506,
+   "konum_blender": [
+    3529.023,
+    735.043,
+    210.937
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 4.2,
+    "en_dik_inis": -8.4
+   },
+   "en_dar_yaricap_m": 53,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 86,
+    "islak": 69
+   }
+  },
+  {
+   "dosya": "31-sprunghugel",
+   "ad": "Sprunghügel",
+   "baslangic_m": 14560,
+   "uzunluk_m": 368,
+   "konum_blender": [
+    3370.866,
+    324.133,
+    204.447
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 1.6,
+    "en_dik_inis": -4.8
+   },
+   "en_dar_yaricap_m": 92,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 113,
+    "islak": 90
+   }
+  },
+  {
+   "dosya": "32-stefan-bellof-s",
+   "ad": "Stefan-Bellof-S",
+   "baslangic_m": 14928,
+   "uzunluk_m": 500,
+   "konum_blender": [
+    3147.254,
+    43.873,
+    194.607
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 1.9,
+    "en_dik_inis": -3.5
+   },
+   "en_dar_yaricap_m": 117,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 128,
+    "islak": 102
+   }
+  },
+  {
+   "dosya": "33-schwalbenschwanz",
+   "ad": "Schwalbenschwanz",
+   "baslangic_m": 15428,
+   "uzunluk_m": 464,
+   "konum_blender": [
+    2713.412,
+    -179.81,
+    189.901
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 4.1,
+    "en_dik_inis": 0
+   },
+   "en_dar_yaricap_m": 58,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 90,
+    "islak": 72
+   }
+  },
+  {
+   "dosya": "34-kleines-karussell",
+   "ad": "Kleines Karussell",
+   "baslangic_m": 15892,
+   "uzunluk_m": 300,
+   "konum_blender": [
+    2297.383,
+    -171.415,
+    202.525
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 4.9,
+    "en_dik_inis": -0.6
+   },
+   "en_dar_yaricap_m": 36,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 71,
+    "islak": 57
+   }
+  },
+  {
+   "dosya": "35-galgenkopf",
+   "ad": "Galgenkopf",
+   "baslangic_m": 16192,
+   "uzunluk_m": 724,
+   "konum_blender": [
+    2338.1,
+    -368.042,
+    209.618
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 6.3,
+    "en_dik_inis": -3.2
+   },
+   "en_dar_yaricap_m": 53,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 85,
+    "islak": 68
+   }
+  },
+  {
+   "dosya": "36-dottinger-hohe",
+   "ad": "Döttinger Höhe",
+   "baslangic_m": 16917,
+   "uzunluk_m": 1252,
+   "konum_blender": [
+    2335.582,
+    -826.17,
+    214.482
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 5.9,
+    "en_dik_inis": -2.2
+   },
+   "en_dar_yaricap_m": 1866,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 206,
+    "islak": 194
+   }
+  },
+  {
+   "dosya": "37-antoniusbuche",
+   "ad": "Antoniusbuche",
+   "baslangic_m": 18169,
+   "uzunluk_m": 884,
+   "konum_blender": [
+    1266.963,
+    -1478.511,
+    223.166
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 5.2,
+    "en_dik_inis": -3.9
+   },
+   "en_dar_yaricap_m": 264,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 192,
+    "islak": 153
+   }
+  },
+  {
+   "dosya": "38-tiergarten",
+   "ad": "Tiergarten",
+   "baslangic_m": 19053,
+   "uzunluk_m": 370,
+   "konum_blender": [
+    554.514,
+    -1991.351,
+    243.587
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 9.1,
+    "en_dik_inis": -0.1
+   },
+   "en_dar_yaricap_m": 165,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 151,
+    "islak": 121
+   }
+  },
+  {
+   "dosya": "39-hohenrain-schikane",
+   "ad": "Hohenrain-Schikane",
+   "baslangic_m": 19423,
+   "uzunluk_m": 266,
+   "konum_blender": [
+    337.596,
+    -2288.613,
+    261.533
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 6.3,
+    "en_dik_inis": 0
+   },
+   "en_dar_yaricap_m": 34,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 69,
+    "islak": 55
+   }
+  },
+  {
+   "dosya": "40-t13-veedol",
+   "ad": "T13 (Veedol)",
+   "baslangic_m": 19689,
+   "uzunluk_m": 202,
+   "konum_blender": [
+    146.764,
+    -2436.227,
+    272.162
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 5.9,
+    "en_dik_inis": 0
+   },
+   "en_dar_yaricap_m": 25,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 59,
+    "islak": 47
+   }
+  },
+  {
+   "dosya": "41-sabine-schmitz-kurve",
+   "ad": "Sabine-Schmitz-Kurve",
+   "baslangic_m": 19891,
+   "uzunluk_m": 312,
+   "konum_blender": [
+    -19.413,
+    -2406.322,
+    281.369
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 2.8,
+    "en_dik_inis": -7.8
+   },
+   "en_dar_yaricap_m": 25,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 58,
+    "islak": 47
+   }
+  },
+  {
+   "dosya": "42-hatzenbogen",
+   "ad": "Hatzenbogen",
+   "baslangic_m": 20203,
+   "uzunluk_m": 552,
+   "konum_blender": [
+    -210.425,
+    -2420.535,
+    280.9
+   ],
+   "egim_yuzde": {
+    "en_dik_cikis": 0,
+    "en_dik_inis": -12.5
+   },
+   "en_dar_yaricap_m": 83,
+   "en_dusuk_hiz_kmh": {
+    "kuru": 95,
+    "islak": 75
+   }
+  }
+ ]
+}

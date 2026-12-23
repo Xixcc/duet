@@ -1,0 +1,11 @@
+{
+  "aciklama": "Oyun icin tipik degerler. Nurburgring'de olculmus degildir; lastige ve oyun hissine gore ayarlanir.",
+  "yuzeyler": {
+    "asfalt": { "surtunme_kuru": 1.10, "surtunme_islak": 0.70, "yuvarlanma_direnci": 0.015 },
+    "beton":  { "surtunme_kuru": 1.00, "surtunme_islak": 0.60, "yuvarlanma_direnci": 0.015 },
+    "kerb":   { "surtunme_kuru": 0.90, "surtunme_islak": 0.45, "yuvarlanma_direnci": 0.020 },
+    "cim":    { "surtunme_kuru": 0.45, "surtunme_islak": 0.25, "yuvarlanma_direnci": 0.080 },
+    "bariyer": { "surtunme_kuru": 0.40, "surtunme_islak": 0.30, "sekme": 0.20 }
+  },
+  "ornek_arac": { "kutle_kg": 1400, "guc_kw": 331, "cd_a_m2": 0.70, "hava_yogunlugu": 1.20 }
+}
