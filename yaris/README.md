@@ -1,6 +1,6 @@
 # Pist yarışı: parçalar
 
-Pist yarışı oyunu için Blender parçaları. Pervane'nin derlemesine girmez.
+Pist yarışı oyunu. Oynanan sürüm Roblox'ta: [roblox/](roblox/README.md). Blender parçaları aşağıda. Pervane'nin derlemesine girmez.
 
 | Klasör | İçerik |
 |---|---|
