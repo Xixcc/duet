@@ -14,7 +14,9 @@ local Arayuz = require(Kok:WaitForChild("Arayuz"))
 local Veri = require(Kok:WaitForChild("Pistler")).al(Ayar.PIST)
 
 local oyuncu = Players.LocalPlayer
-local P = Geometri.oku(Veri.cizgi)
+local SEHIR = Veri.sehir and require(Kok:WaitForChild("Sehir"))
+local P = SEHIR and {} or Geometri.oku(Veri.cizgi)
+local GUC = Ayar.ARAC.guc_kw
 local S = Ayar.OLCEK
 workspace.Gravity = Ayar.YERCEKIMI
 
@@ -24,7 +26,7 @@ local ekran = Arayuz.ekran(oyuncu, "SurusArayuz")
 local kadran = Arayuz.panel(ekran, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12), UDim2.fromOffset(170, 92))
 Arayuz.olcekle(kadran)
 local hizYazi = Arayuz.yazi(kadran, UDim2.fromOffset(0, 4), UDim2.fromOffset(170, 52), 50)
-Arayuz.yazi(kadran, UDim2.fromOffset(0, 54), UDim2.fromOffset(170, 14), 12, RENK.soluk).Text = "km/s"
+Arayuz.yazi(kadran, UDim2.fromOffset(0, 54), UDim2.fromOffset(170, 14), 12, RENK.soluk).Text = "km/h"
 local virajYazi = Arayuz.yazi(kadran, UDim2.fromOffset(8, 70), UDim2.fromOffset(154, 18), 13, RENK.sari)
 
 local function yuvarlak(sira)
@@ -35,7 +37,9 @@ local function yuvarlak(sira)
 	return d
 end
 local donDugme, islakDugme = yuvarlak(0), yuvarlak(1)
-donDugme.Text = "PİSTE\nDÖN"
+donDugme.Text = SEHIR and "TO\nROAD" or "TO\nTRACK"
+local inDugme = yuvarlak(-1)
+inDugme.Text = "EXIT"
 
 local atif = Arayuz.yazi(ekran, UDim2.new(1, -350, 1, -20), UDim2.fromOffset(340, 18), 12, RENK.soluk, Enum.TextXAlignment.Right) -- ODbL atfi
 atif.Text = Veri.atif or ""
@@ -61,6 +65,12 @@ end
 
 local function pisteDon()
 	if not arabaBul() then return end
+	if SEHIR then
+		araba:PivotTo(SEHIR.yolaOturt(govde.Position))
+		govde.AssemblyLinearVelocity = Vector3.zero
+		govde.AssemblyAngularVelocity = Vector3.zero
+		return
+	end
 	local i = oyuncu:GetAttribute("yarista") and oyuncu:GetAttribute("sonNokta") or enYakin(govde.Position)
 	local ileri = (P[i % #P + 1].p - P[i].p) * Vector3.new(1, 0, 1)
 	local yer = P[i].p + Vector3.new(0, 1.5 * S, 0)
@@ -70,7 +80,7 @@ local function pisteDon()
 end
 
 local function zeminYaz()
-	islakDugme.Text = islak and "ISLAK" or "KURU"
+	islakDugme.Text = islak and "WET" or "DRY"
 end
 -- yarista herkes ayni (kuru) zeminde surer; zemin secimi yalnizca serbest suruste
 local function islakDegistir()
@@ -92,13 +102,37 @@ UserInputService.InputBegan:Connect(function(girdi, islendi)
 	if girdi.KeyCode == Enum.KeyCode.K then islakDegistir() end
 end)
 
--- el freni: bosluk (ziplayip koltuktan inmesin diye girdiyi yutar), oyun kolu X, telefonda dugme
-local elFreni = false
-ContextActionService:BindActionAtPriority("ElFreni", function(_, durum)
-	elFreni = durum == Enum.UserInputState.Begin
-	return Enum.ContextActionResult.Sink
-end, true, Enum.ContextActionPriority.High.Value + 1, Enum.KeyCode.Space, Enum.KeyCode.ButtonX)
-ContextActionService:SetTitle("ElFreni", "El freni")
+-- el freni: bosluk (ziplayip koltuktan inmesin diye girdiyi yutar), oyun kolu X, telefonda dugme.
+-- Yalnizca koltuktayken baglanir; yaya iken bosluk ziplar.
+local elFreni, koltukta = false, false
+local function insan()
+	return oyuncu.Character and oyuncu.Character:FindFirstChildOfClass("Humanoid")
+end
+local function koltukDurumu(oturuyor)
+	if oturuyor == koltukta then return end
+	koltukta, elFreni = oturuyor, false
+	if oturuyor then
+		ContextActionService:BindActionAtPriority("ElFreni", function(_, durum)
+			elFreni = durum == Enum.UserInputState.Begin
+			return Enum.ContextActionResult.Sink
+		end, true, Enum.ContextActionPriority.High.Value + 1, Enum.KeyCode.Space, Enum.KeyCode.ButtonX)
+		ContextActionService:SetTitle("ElFreni", "Handbrake")
+	else
+		ContextActionService:UnbindAction("ElFreni")
+	end
+end
+RunService.RenderStepped:Connect(function()
+	local h = insan()
+	local oturuyor = h ~= nil and h.SeatPart ~= nil and h.SeatPart:IsA("VehicleSeat")
+	koltukDurumu(oturuyor)
+	kadran.Visible, donDugme.Visible = oturuyor, oturuyor
+	islakDugme.Visible = oturuyor and not oyuncu:GetAttribute("yarista")
+	inDugme.Visible = oturuyor and SEHIR ~= nil
+end)
+inDugme.Activated:Connect(function()
+	local h = insan()
+	if h then h.Sit = false h.Jump = true end
+end)
 
 local direksiyon = 0
 RunService.PreSimulation:Connect(function(dt)
@@ -106,6 +140,7 @@ RunService.PreSimulation:Connect(function(dt)
 	local koltuk = araba:FindFirstChildOfClass("VehicleSeat")
 	if not koltuk then return end
 	dt = math.min(dt, 1 / 30)
+	Ayar.ARAC.guc_kw = araba:GetAttribute("guc_kw") or GUC
 
 	local hedef = koltuk.SteerFloat
 	direksiyon += math.clamp(hedef - direksiyon, -4 * dt, 4 * dt)
@@ -124,7 +159,7 @@ RunService.PreSimulation:Connect(function(dt)
 		cf = govde.CFrame, hiz = govde.AssemblyLinearVelocity, acisal = govde.AssemblyAngularVelocity,
 		merkez = govde.AssemblyCenterOfMass, kutle = govde.AssemblyMass,
 	}
-	Fizik.adim(Ayar, durum, { gaz = koltuk.ThrottleFloat, direksiyon = direksiyon, el_freni = elFreni }, isin,
+	Fizik.adim(Ayar, durum, { gaz = koltukta and koltuk.ThrottleFloat or 0, direksiyon = direksiyon, el_freni = elFreni or not koltukta }, isin,
 		function(kuvvet, nokta) govde:ApplyImpulseAtPosition(kuvvet * dt, nokta) end, dt, islak)
 
 	-- tekerlek gorselleri
@@ -139,12 +174,17 @@ RunService.PreSimulation:Connect(function(dt)
 		end
 	end
 
-	local i = enYakin(govde.Position)
-	if govde.Position.Y < P[i].p.Y - 60 then pisteDon() end
-
-	local ad = Veri.virajlar[#Veri.virajlar].ad
-	for _, v in ipairs(Veri.virajlar) do
-		if v.i <= i then ad = v.ad end
+	local ad
+	if SEHIR then
+		if govde.Position.Y < -60 then pisteDon() end
+		ad = SEHIR.bolge(govde.Position)
+	else
+		local i = enYakin(govde.Position)
+		if govde.Position.Y < P[i].p.Y - 60 then pisteDon() end
+		ad = Veri.virajlar[#Veri.virajlar].ad
+		for _, v in ipairs(Veri.virajlar) do
+			if v.i <= i then ad = v.ad end
+		end
 	end
 	hizYazi.Text = tostring(math.floor(govde.AssemblyLinearVelocity.Magnitude / S * 3.6 + 0.5))
 	virajYazi.Text = ad

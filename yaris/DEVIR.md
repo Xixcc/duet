@@ -4,7 +4,7 @@ Bulut oturumundaki çalışmanın özeti (Aralık 2026). Yeni oturum önce bunu,
 
 ## Sıradaki iş
 
-Yarış sisteminin ilk hali Studio'da çalışıyor (ayrıntı: roblox/README.md). Sıra: iki oyuncuyla deneme (Studio: Test → 2 Players), telefon emülatörü, ardından şehir içi / şehir dışı rotaları ve pistleri. Araç ve çevre modelleri en sona. Kullanıcının isteği: önce sistem, sınama için kısa tek pist yeter.
+Açık dünya şehri, telefon/garaj ve sürdükçe para çalışıyor; dil İngilizce (ayrıntı: roblox/README.md, roblox/VARLIKLAR.md). Sıra: şehir içi yarış rotaları (mevcut yarış sistemini şehre bağlamak), iki oyuncuyla deneme, telefon emülatörü. Kullanıcıyla Türkçe konuşulur.
 
 Dal: `claude/trusting-dijkstra-nrx7gu`. Pull request istenmedi.
 

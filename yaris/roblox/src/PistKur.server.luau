@@ -7,6 +7,7 @@ local Ayar = require(Kok.Ayar)
 local Geometri = require(Kok.Geometri)
 local Fizik = require(Kok.Fizik)
 local Veri = require(Kok.Pistler).al(Ayar.PIST)
+if Veri.sehir then return end -- acik dunyayi SehirSunucu kurar
 local Arazi = Veri.arazi()
 
 Players.CharacterAutoLoads = false
@@ -169,55 +170,11 @@ local function agaclar()
 end
 
 -- araba
-local function parca(model, ad, boyut, cf, renk, yogunluk)
-	local p = Instance.new("Part")
-	p.Name, p.Size, p.CFrame, p.Color = ad, boyut, cf, renk
-	p.CustomPhysicalProperties = PhysicalProperties.new(yogunluk or 0.01, 0.3, 0.1)
-	p.Massless = yogunluk == nil
-	p.Parent = model
-	return p
-end
-
+local arabaKur = require(Kok.ArabaYap)
 local function arabaYap(oyuncu, sira)
-	local model = Instance.new("Model")
-	model.Name = "Araba_" .. oyuncu.UserId
 	local i = #P - 4 - sira * 3
 	local cf = cerceve(i, sira % 2 == 0 and -2 or 2) + Vector3.new(0, 1.2 * S, 0)
-
-	local govde = parca(model, "Govde", Vector3.new(1.8, 0.3, 4.2) * S, cf, Color3.fromRGB(200, 30, 30), 2)
-	govde.Massless = false
-	model.PrimaryPart = govde
-	local function ekle(p)
-		local k = Instance.new("WeldConstraint")
-		k.Part0, k.Part1 = govde, p
-		k.Parent = p
-		return p
-	end
-	ekle(parca(model, "Kaporta", Vector3.new(1.8, 0.45, 4.3) * S, cf * CFrame.new(0, 0.37 * S, 0), govde.Color)).CanCollide = false
-	ekle(parca(model, "Kanat", Vector3.new(1.8, 0.08, 0.35) * S, cf * CFrame.new(0, 1.05 * S, 2 * S), Color3.new())).CanCollide = false
-
-	local koltuk = Instance.new("VehicleSeat")
-	koltuk.Size = Vector3.new(2, 0.4, 2)
-	koltuk.CFrame = cf * CFrame.new(0, 0.7 * S, 0.2 * S)
-	koltuk.Massless = true
-	koltuk.HeadsUpDisplay = false
-	koltuk.Parent = model
-	ekle(koltuk)
-
-	-- tekerlekler yalnizca gorsel; istemci yay boyuna gore kaynagi oynatir
-	for n, teker in ipairs(Fizik.tekerler(Ayar)) do
-		local d = Ayar.ARAC.teker_yaricap * 2 * S
-		local t = parca(model, "Teker" .. n, Vector3.new(0.3 * S, d, d), cf * CFrame.new(teker.yer), Color3.fromRGB(20, 20, 20))
-		t.Shape = Enum.PartType.Cylinder
-		t.CanCollide = false
-		t.CanQuery = false
-		local kaynak = Instance.new("Weld")
-		kaynak.Name = "Aski"
-		kaynak.Part0, kaynak.Part1 = govde, t
-		kaynak.C0 = CFrame.new(teker.yer - Vector3.new(0, Ayar.ARAC.yay_boyu * S, 0))
-		kaynak.Parent = t
-	end
-	pcall(function() model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
+	local model, koltuk = arabaKur("Araba_" .. oyuncu.UserId, cf, Color3.fromRGB(200, 30, 30), true)
 	model.Parent = workspace
 	return model, koltuk
 end

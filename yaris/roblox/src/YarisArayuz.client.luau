@@ -13,6 +13,7 @@ local Kurallar = require(Kok:WaitForChild("YarisKurallari"))
 local Geometri = require(Kok:WaitForChild("Geometri"))
 local Arayuz = require(Kok:WaitForChild("Arayuz"))
 local Veri = require(Kok:WaitForChild("Pistler")).al(Ayar.PIST)
+if Veri.sehir then return end -- sehir yarislari henuz yok
 local durum = ReplicatedStorage:WaitForChild("YarisDurumu")
 local istek = durum:WaitForChild("Istek")
 local oyuncu = Players.LocalPlayer
@@ -39,7 +40,7 @@ end
 local lobi = Arayuz.panel(ekran, Vector2.new(0, 0), UDim2.fromOffset(12, 48),
 	UDim2.fromOffset(250, 128 + #rotalar * 60))
 Arayuz.olcekle(lobi)
-Arayuz.yazi(lobi, UDim2.fromOffset(14, 10), UDim2.fromOffset(120, 24), 20, RENK.yazi, Enum.TextXAlignment.Left).Text = "YARIŞ"
+Arayuz.yazi(lobi, UDim2.fromOffset(14, 10), UDim2.fromOffset(120, 24), 20, RENK.yazi, Enum.TextXAlignment.Left).Text = "RACE"
 local hazir = Arayuz.yazi(lobi, UDim2.fromOffset(110, 10), UDim2.fromOffset(126, 24), 13, RENK.soluk, Enum.TextXAlignment.Right)
 
 local kartlar, rotaAdi = {}, {}
@@ -53,7 +54,7 @@ for k, r in ipairs(rotalar) do
 	Arayuz.yazi(kart, UDim2.fromOffset(10, 6), UDim2.fromOffset(180, 20), 15, RENK.yazi, Enum.TextXAlignment.Left).Text = r.ad
 	local parkur = Kurallar.parkur(r, P)
 	Arayuz.yazi(kart, UDim2.fromOffset(10, 28), UDim2.fromOffset(180, 18), 12, RENK.soluk, Enum.TextXAlignment.Left).Text =
-		string.format("%s  ·  %.1f km", r.tip == "tur" and (r.tur .. " tur") or "Sprint", parkur.toplam / #P * Veri.uzunluk_m / 1000)
+		string.format("%s  ·  %.1f km", r.tip == "tur" and (r.tur .. " laps") or "Sprint", parkur.toplam / #P * Veri.uzunluk_m / 1000)
 	local oy = Arayuz.yazi(kart, UDim2.fromOffset(190, 0), UDim2.fromOffset(32, 52), 18, RENK.sari)
 	kart.Activated:Connect(function() istek:FireServer("oy", r.id) end)
 	kartlar[r.id] = { cerceve = cerceve, oy = oy }
@@ -136,7 +137,7 @@ local function sayimGoster(metin, renk)
 	if metin == sonSayim then return end
 	sonSayim = metin
 	if metin == "" then return end
-	bip.PlaybackSpeed = metin == "BAŞLA!" and 1.6 or 1
+	bip.PlaybackSpeed = metin == "GO!" and 1.6 or 1
 	bip:Play()
 	sayimOlcek.Scale = 1.5
 	TweenService:Create(sayimOlcek, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -145,7 +146,7 @@ end
 ---------------------------------------------------------------- sonuc tablosu (orta)
 local sonuc = Arayuz.panel(ekran, Vector2.new(0.5, 0.5), UZUN(0.5, 0, 0.45, 0), UDim2.fromOffset(360, 100), 0.08)
 Arayuz.olcekle(sonuc)
-Arayuz.yazi(sonuc, UDim2.fromOffset(0, 10), UZUN(1, 0, 0, 30), 24).Text = "SONUÇ"
+Arayuz.yazi(sonuc, UDim2.fromOffset(0, 10), UZUN(1, 0, 0, 30), 24).Text = "RESULTS"
 local satirlar = {}
 local MADALYA = { RENK.sari, Color3.fromRGB(200, 205, 215), Color3.fromRGB(215, 140, 80) }
 local function sonucDoldur(metin)
@@ -161,7 +162,7 @@ local function sonucDoldur(metin)
 		Arayuz.yazi(s, UDim2.fromOffset(8, 0), UDim2.fromOffset(30, 30), 18, MADALYA[k]).Text = tostring(k)
 		Arayuz.yazi(s, UDim2.fromOffset(46, 0), UDim2.fromOffset(180, 30), 15, RENK.yazi, Enum.TextXAlignment.Left).Text = y.ad
 		Arayuz.yazi(s, UDim2.fromOffset(228, 0), UDim2.fromOffset(102, 30), 15, RENK.yazi, Enum.TextXAlignment.Right).Text =
-			y.sure and string.format("%d:%06.3f", y.sure // 60, y.sure % 60) or "bitiremedi"
+			y.sure and string.format("%d:%06.3f", y.sure // 60, y.sure % 60) or "DNF"
 		table.insert(satirlar, s)
 	end
 	sonuc.Size = UDim2.fromOffset(360, 56 + gosterilen * 34)
@@ -225,9 +226,9 @@ RunService.RenderStepped:Connect(function()
 				if oy then oylar[oy] = (oylar[oy] or 0) + 1 end
 			end
 		end
-		hazir.Text = katilan .. " oyuncu hazır"
+		hazir.Text = katilan .. " ready"
 		local ben = oyuncu:GetAttribute("katildi")
-		katil.Text = ben and "AYRIL" or "YARIŞA KATIL"
+		katil.Text = ben and "LEAVE" or "JOIN RACE"
 		katil.BackgroundColor3 = ben and RENK.vurgu or RENK.yesil
 		for id, k in pairs(kartlar) do
 			k.cerceve.Enabled = id == rota
@@ -237,13 +238,13 @@ RunService.RenderStepped:Connect(function()
 
 	local ad = rotaAdi[rota] or ""
 	if faz == "bekleme" then
-		seritYazi.Text = "Oyuncu bekleniyor"
+		seritYazi.Text = "Waiting for players"
 	elseif faz == "lobi" then
-		seritYazi.Text = string.format("Yarış %d sn sonra", math.max(0, math.ceil(kalan)))
+		seritYazi.Text = string.format("Race starts in %d s", math.max(0, math.ceil(kalan)))
 	elseif faz == "sonuc" then
-		seritYazi.Text = string.format("Yeni yarış %d sn sonra", math.max(0, math.ceil(kalan)))
+		seritYazi.Text = string.format("Next race in %d s", math.max(0, math.ceil(kalan)))
 	elseif not yarista then
-		seritYazi.Text = "Yarış sürüyor, serbest sürüş"
+		seritYazi.Text = "Race in progress, free drive"
 	else
 		seritYazi.Text = ad
 	end
@@ -251,15 +252,15 @@ RunService.RenderStepped:Connect(function()
 	if yarisiyor then
 		local bitti = oyuncu:GetAttribute("bitisSn")
 		local toplam = oyuncu:GetAttribute("toplamTur") or 1
-		sira.Text = (oyuncu:GetAttribute("sira") or 1) .. "."
-		tur.Text = toplam > 1 and string.format("TUR %d/%d", math.min(oyuncu:GetAttribute("tur") or 1, toplam), toplam) or "SPRINT"
+		sira.Text = "P" .. (oyuncu:GetAttribute("sira") or 1)
+		tur.Text = toplam > 1 and string.format("LAP %d/%d", math.min(oyuncu:GetAttribute("tur") or 1, toplam), toplam) or "SPRINT"
 		zaman.Text = sure(bitti or math.max(0, -kalan))
 	end
 
 	if faz == "geri_sayim" and yarista then
 		sayimGoster(tostring(math.max(1, math.ceil(kalan))))
 	elseif faz == "yaris" and yarista and -kalan < 1 then
-		sayimGoster("BAŞLA!", Color3.fromRGB(80, 230, 130))
+		sayimGoster("GO!", Color3.fromRGB(80, 230, 130))
 	else
 		sayimGoster("")
 	end
@@ -279,11 +280,11 @@ RunService.RenderStepped:Connect(function()
 		local yon = (P[i % #P + 1].p - P[i].p).Unit
 		local toplam = oyuncu:GetAttribute("toplamTur") or 1
 		if govde.AssemblyLinearVelocity:Dot(yon) < -6 * S then
-			uyari.Text, uyari.TextColor3 = "TERS YÖN!", RENK.sari
+			uyari.Text, uyari.TextColor3 = "WRONG WAY!", RENK.sari
 		elseif toplam > 1 and oyuncu:GetAttribute("tur") == toplam and -kalan > 3 then
 			-- son tura girince 3 sn goster
 			sonTurAni = sonTurAni or os.clock()
-			if os.clock() - sonTurAni < 3 then uyari.Text, uyari.TextColor3 = "SON TUR", RENK.yazi end
+			if os.clock() - sonTurAni < 3 then uyari.Text, uyari.TextColor3 = "FINAL LAP", RENK.yazi end
 		end
 	else
 		sonTurAni = nil

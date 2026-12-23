@@ -1,5 +1,10 @@
 # Roblox sürümü
 
+Açılan mod `src/Ayar.luau` içindeki `PIST`: `sehir` (açık dünya, varsayılan), `test` (kısa yarış pisti), `nordschleife`. Oyunun dili İngilizce. Varlık ve telif kaydı: [VARLIKLAR.md](VARLIKLAR.md).
+
+**Açık dünya:** oyuncu parkta yaya başlar, telefondan (T) Garage'a girip aracını alır. Sürdükçe para kazanır (metre × 0,25 × aracın çarpanı) ve yeni araç satın alır. Kayıt (DataStore) yer yayınlanınca çalışır. Şehirde henüz yarış yok; yarış sistemi `test` ve `nordschleife` modlarında.
+
+
 `yaris.rbxlx` dosyasını Roblox Studio'da aç (Dosya → Dosyadan aç) ve **Play**'e bas. Model yüklemek gerekmez: pist, arazi, ağaçlar, levhalar ve arabalar oyun başlarken betiklerle kurulur. Bu yüzden düzenleme görünümünde dünya boştur.
 
 | Kumanda | Klavye | Telefon / oyun kolu |

@@ -13,6 +13,7 @@ local Geometri = require(Kok.Geometri)
 local Rotalar = require(Kok.Rotalar)
 local Kurallar = require(Kok.YarisKurallari)
 local Veri = require(Kok.Pistler).al(Ayar.PIST)
+if Veri.sehir then return end -- sehir yarislari henuz yok
 
 local KURAL, S = Rotalar.KURAL, Ayar.OLCEK
 local P = Geometri.oku(Veri.cizgi)

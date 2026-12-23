@@ -2,7 +2,7 @@
 local OLCEK = 3.0 -- stud / metre
 
 return {
-	PIST = "test", -- "test" (kisa deneme pisti) veya "nordschleife"
+	PIST = "sehir", -- "sehir" (acik dunya), "test" (kisa yaris pisti) veya "nordschleife"
 	OLCEK = OLCEK,
 	YERCEKIMI = 9.81 * OLCEK,
 

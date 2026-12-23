@@ -78,7 +78,7 @@ return {{ hucre = {HUCRE * OLCEK}, x0 = {(xs[0] - ox) * OLCEK:.2f}, z0 = {-(ys[0
 # --- kisa deneme pisti (ozgun, duz; koordinatlar m) ---
 KONTROL = [(0, 0), (130, 0), (260, 0), (330, 25), (345, 90), (300, 130), (235, 125), (195, 165),
            (215, 230), (180, 265), (115, 250), (90, 185), (30, 170), (-55, 140), (-75, 65), (-55, 15)]
-ADLAR = [(260, 0, "İlk viraj"), (235, 125, "S"), (180, 265, "Firkete"), (-55, 140, "Son viraj")]
+ADLAR = [(260, 0, "First Turn"), (235, 125, "Esses"), (180, 265, "Hairpin"), (-55, 140, "Last Turn")]
 
 
 def kapali_egri(kontrol, aralik):
@@ -149,7 +149,10 @@ def betik(sinif, ad, dosya):
     return oge(sinif, ad, f'<ProtectedString name="Source"><![CDATA[{kaynak}]]></ProtectedString>')
 
 
-if re.search(r'PIST = "(\w+)"', (BURA / "src/Ayar.luau").read_text(encoding="utf-8")).group(1) == "test":
+acilan = re.search(r'PIST = "(\w+)"', (BURA / "src/Ayar.luau").read_text(encoding="utf-8")).group(1)
+if acilan == "sehir":
+    bx, by, bz = -168.0, 0.0, -138.0  # merkez parki (Sehir.PARK)
+elif acilan == "test":
     bx, by, bz = TN[-6]
 else:
     i = len(C) - 12
@@ -157,12 +160,12 @@ else:
 dogma = oge("SpawnLocation", "Baslangic",
             '<bool name="Anchored">true</bool><bool name="CanCollide">false</bool>'
             '<bool name="CanQuery">false</bool><float name="Transparency">1</float>'
-            f'<CoordinateFrame name="CFrame"><X>{bx:.1f}</X><Y>{by + 12:.1f}</Y><Z>{bz:.1f}</Z>'
+            f'<CoordinateFrame name="CFrame"><X>{bx:.1f}</X><Y>{by + (3 if acilan == 'sehir' else 12):.1f}</Y><Z>{bz:.1f}</Z>'
             "<R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12>"
             "<R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>"
             '<Vector3 name="size"><X>6</X><Y>1</Y><Z>6</Z></Vector3>')
 moduller = "".join(betik("ModuleScript", a, f"{a}.luau")
-                   for a in ("Ayar", "Geometri", "Fizik", "Pistler", "Rotalar", "YarisKurallari", "Arayuz", "VeriCizgi", "VeriArazi", "VeriTest"))
+                   for a in ("Ayar", "Geometri", "Fizik", "Pistler", "Rotalar", "YarisKurallari", "Arayuz", "Sehir", "Arabalar", "ArabaYap", "VeriCizgi", "VeriArazi", "VeriTest"))
 govde = (
     oge("Workspace", "Workspace",
         '<bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">512</int>'
@@ -170,10 +173,12 @@ govde = (
     + oge("Players", "Players", '<bool name="CharacterAutoLoads">false</bool>')
     + oge("ReplicatedStorage", "ReplicatedStorage", cocuk=oge("Folder", "Yaris", cocuk=moduller))
     + oge("ServerScriptService", "ServerScriptService", cocuk=betik("Script", "PistKur", "PistKur.server.luau")
-          + betik("Script", "YarisSunucu", "YarisSunucu.server.luau"))
+          + betik("Script", "YarisSunucu", "YarisSunucu.server.luau")
+          + betik("Script", "SehirSunucu", "SehirSunucu.server.luau"))
     + oge("StarterPlayer", "StarterPlayer", cocuk=oge(
         "StarterPlayerScripts", "StarterPlayerScripts", cocuk=betik("LocalScript", "Surus", "Surus.client.luau")
-        + betik("LocalScript", "YarisArayuz", "YarisArayuz.client.luau")))
+        + betik("LocalScript", "YarisArayuz", "YarisArayuz.client.luau")
+        + betik("LocalScript", "Telefon", "Telefon.client.luau")))
 )
 (BURA / "yaris.rbxlx").write_text(f'<roblox version="4">\n{govde}</roblox>\n', encoding="utf-8")
 print("cizgi", len(VeriCizgi), "arazi", len(VeriArazi), "karakter; hucre",
