@@ -12,6 +12,7 @@ if not Veri.sehir then return end
 local Sehir = require(Kok.Sehir)
 local Arabalar = require(Kok.Arabalar)
 local arabaYap = require(Kok.ArabaYap)
+local Cuzdan = require(Kok.Cuzdan)
 local S = Sehir.S
 
 Players.CharacterAutoLoads = true
@@ -96,7 +97,9 @@ end
 
 local function lamba(x, z)
 	kutu(x, 9, z, 0.6, 18, 0.6, Color3.fromRGB(60, 64, 72), Enum.Material.Metal)
-	kutu(x, 18.4, z, 2.4, 0.8, 2.4, Color3.fromRGB(255, 232, 170), Enum.Material.Neon).CanCollide = false
+	local bas = kutu(x, 18.4, z, 2.4, 0.8, 2.4, Color3.fromRGB(255, 232, 170), Enum.Material.Neon)
+	bas.CanCollide = false
+	bas:SetAttribute("lamba", true)
 end
 
 local function bina(x, z, en, merkeze)
@@ -108,6 +111,7 @@ local function bina(x, z, en, merkeze)
 	for k = 1, kat do -- pencere kusaklari
 		local p = kutu(x, 0.45 + (k - 0.5) * KAT, z, en + 0.4, KAT * 0.5, en + 0.4, Color3.fromRGB(55, 82, 108))
 		p.Reflectance = 0.2
+		p:SetAttribute("pencere", true)
 		p.CanCollide, p.CastShadow = false, false
 	end
 	kutu(x, 0.45 + y + 1, z, en + 2, 2, en + 2, renk, Enum.Material.Concrete)
@@ -154,6 +158,9 @@ durum.Name = "SehirDurumu"
 local istek = Instance.new("RemoteEvent")
 istek.Name = "Istek"
 istek.Parent = durum
+local bildirim = Instance.new("RemoteEvent")
+bildirim.Name = "Bildirim"
+bildirim.Parent = durum
 durum.Parent = ReplicatedStorage
 
 local arac = {}
@@ -170,6 +177,16 @@ local function yansit(o)
 	local idler = {}
 	for id in pairs(v.sahip) do table.insert(idler, id) end
 	o:SetAttribute("para", math.floor(v.para))
+	local tablo = o:FindFirstChild("leaderstats") -- oyuncu listesinde gorunur
+	if not tablo then
+		tablo = Instance.new("Folder")
+		tablo.Name = "leaderstats"
+		local c = Instance.new("IntValue")
+		c.Name = "Cash"
+		c.Parent = tablo
+		tablo.Parent = o
+	end
+	tablo.Cash.Value = math.floor(v.para)
 	o:SetAttribute("sahip", table.concat(idler, ","))
 	local tablo = o:FindFirstChild("leaderstats")
 	if tablo then tablo.Cash.Value = math.floor(v.para) end
@@ -179,7 +196,7 @@ local function kaydet(o)
 	local v = veri[o]
 	-- yuklenemediyse yazma: eski kaydin ustune sifir yazilmasin
 	if not (depo and v and v.kayitli) then return end
-	local ok, err = pcall(depo.SetAsync, depo, "u" .. o.UserId, { para = v.para, sahip = v.sahip })
+	local ok, err = pcall(depo.SetAsync, depo, "u" .. o.UserId, { para = v.para, sahip = v.sahip, boya = v.boya })
 	if not ok then warn("Kayit yazilamadi: " .. tostring(err)) end
 end
 
@@ -198,7 +215,7 @@ local function giris(o)
 	if veri[o] then return end
 	o.CharacterAdded:Connect(karakterAyarla)
 	if o.Character then task.spawn(karakterAyarla, o.Character) end
-	local v = { para = 0, sahip = {}, kayitli = false }
+	local v = { para = 0, sahip = {}, boya = {}, kayitli = false }
 	veri[o] = v
 	local tablo = Instance.new("Folder")
 	tablo.Name = "leaderstats"
@@ -210,7 +227,7 @@ local function giris(o)
 		local ok, eski = pcall(depo.GetAsync, depo, "u" .. o.UserId)
 		if ok then
 			v.kayitli = true
-			if eski then v.para, v.sahip = eski.para or 0, eski.sahip or {} end
+			if eski then v.para, v.sahip, v.boya = eski.para or 0, eski.sahip or {}, eski.boya or {} end
 		else
 			warn("Kayit okunamadi: " .. tostring(eski))
 		end
@@ -221,6 +238,12 @@ end
 
 local function arabaSil(o)
 	if araba[o] then araba[o].model:Destroy() araba[o] = nil end
+end
+
+local function boyaRengi(v, a)
+	local b = Arabalar.BOYALAR[v.boya[a.id] or 0]
+	local r = b and b.renk or a.renk
+	return Color3.fromRGB(r[1], r[2], r[3])
 end
 
 local function cagir(o, a)
@@ -234,7 +257,7 @@ local function cagir(o, a)
 		task.wait(0.1)
 	end
 	arabaSil(o)
-	local model, koltuk = arabaYap("Araba_" .. o.UserId, cf, Color3.fromRGB(a.renk[1], a.renk[2], a.renk[3]), a.kanat)
+	local model, koltuk = arabaYap("Araba_" .. o.UserId, cf, boyaRengi(veri[o], a), a.kanat)
 	model:SetAttribute("guc_kw", a.guc_kw)
 	model.Parent = workspace
 	araba[o] = { model = model, koltuk = koltuk, carpan = a.carpan }
@@ -247,7 +270,24 @@ local function cagir(o, a)
 end
 
 local bekleyen = {}
+-- boya: cagrili araca uygulanir ve o aracin rengi olarak saklanir
+local function boya(o, sira)
+	local v, b = veri[o], Arabalar.BOYALAR[sira]
+	local c, id = araba[o], o:GetAttribute("aktif")
+	if not (v and b and c and arac[id]) then return end
+	if v.boya[id] == sira or v.para < Arabalar.BOYA_FIYAT then return end
+	v.para -= Arabalar.BOYA_FIYAT
+	v.boya[id] = sira
+	for _, p in ipairs(c.model:GetDescendants()) do
+		if p:IsA("BasePart") and p:GetAttribute("boya") then p.Color = boyaRengi(v, arac[id]) end
+	end
+	yansit(o)
+	kaydet(o)
+end
+
 istek.OnServerEvent:Connect(function(o, tur, id)
+	if o:GetAttribute("yarista") then return end -- yarista arac degistirme yok
+	if tur == "boya" and type(id) == "number" then return boya(o, id) end
 	local v, a = veri[o], type(id) == "string" and arac[id]
 	if not (v and a) or bekleyen[o] then return end
 	if tur == "al" then
@@ -265,6 +305,17 @@ istek.OnServerEvent:Connect(function(o, tur, id)
 		bekleyen[o] = nil
 	end
 end)
+
+Cuzdan.ver = function(o, miktar, sebep)
+	local v = veri[o]
+	if not v then return end
+	v.para += miktar
+	yansit(o)
+	if sebep then bildirim:FireClient(o, sebep .. "  +$" .. miktar) end
+end
+Cuzdan.carpan = function(o)
+	return araba[o] and araba[o].carpan or 1
+end
 
 Players.PlayerAdded:Connect(giris)
 for _, o in ipairs(Players:GetPlayers()) do task.spawn(giris, o) end

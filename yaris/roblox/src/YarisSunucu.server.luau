@@ -13,10 +13,14 @@ local Geometri = require(Kok.Geometri)
 local Rotalar = require(Kok.Rotalar)
 local Kurallar = require(Kok.YarisKurallari)
 local Veri = require(Kok.Pistler).al(Ayar.PIST)
-if Veri.sehir then return end -- sehir yarislari henuz yok
 
+local Cuzdan = require(Kok.Cuzdan)
 local KURAL, S = Rotalar.KURAL, Ayar.OLCEK
-local P = Geometri.oku(Veri.cizgi)
+local SEHIR = Veri.sehir and require(Kok.Sehir)
+local PIST_HATTI = not SEHIR and Geometri.oku(Veri.cizgi)
+local function hat(rota)
+	return SEHIR and SEHIR.hat(rota) or PIST_HATTI
+end
 
 local rotalar, rotaBul = {}, {}
 for _, r in ipairs(Rotalar.LISTE) do
@@ -68,7 +72,8 @@ end
 local function katilanlar()
 	local liste = {}
 	for _, o in ipairs(Players:GetPlayers()) do
-		if o:GetAttribute("katildi") and araba(o) and #liste < KURAL.en_cok_oyuncu then
+		local insan = o.Character and o.Character:FindFirstChildOfClass("Humanoid")
+		if o:GetAttribute("katildi") and araba(o) and insan and insan.Health > 0 and #liste < KURAL.en_cok_oyuncu then
 			table.insert(liste, o)
 		end
 	end
@@ -114,10 +119,17 @@ local function izgarayaDiz(parkur, oyuncular)
 		local m = araba(o)
 		if not m then continue end
 		local i, yana = Kurallar.izgara(parkur, k - 1)
+		local P = parkur.P
 		local ileri = (P[i % #P + 1].p - P[i].p) * Vector3.new(1, 0, 1)
 		local cf = CFrame.lookAt(P[i].p, P[i].p + ileri.Unit) * CFrame.new(yana * S, 1.2 * S, 0)
 		m.PrimaryPart.Anchored = true
 		m:PivotTo(cf)
+		local insan = o.Character:FindFirstChildOfClass("Humanoid")
+		local koltuk = m:FindFirstChildOfClass("VehicleSeat")
+		if not insan.SeatPart then
+			o.Character:PivotTo(cf * CFrame.new(0, 2 * S, 0))
+			koltuk:Sit(insan)
+		end
 		carpismaGrubu(o, "Yarisci")
 		local y = Kurallar.yarisci(parkur, k - 1)
 		y.oyuncu, y.model = o, m
@@ -155,7 +167,7 @@ local function yaris(parkur, yariscilar)
 		onceki = simdi
 		for _, y in ipairs(yariscilar) do
 			-- ayrilan ya da arabasi yenilenen yarisci kalir ama ilerlemez
-			if not y.bitis and y.oyuncu.Parent and araba(y.oyuncu) == y.model then
+			if not y.bitis and y.oyuncu.Parent and y.oyuncu:GetAttribute("katildi") and araba(y.oyuncu) == y.model then
 				Kurallar.adim(parkur, y, y.model.PrimaryPart.Position, dt, S)
 				y.oyuncu:SetAttribute("sonNokta", y.son)
 				y.oyuncu:SetAttribute("tur", Kurallar.tur(parkur, y))
@@ -175,12 +187,22 @@ local function yaris(parkur, yariscilar)
 	end
 end
 
-local function sonuc(yariscilar)
+local function sonuc(yariscilar, parkur)
 	local satirlar = {}
+	local km = parkur.toplam * 4 / 1000
+	-- tek basina yaris farm'a donmesin
+	local pay = #yariscilar > 1 and 1 or 0.4
 	for sira, y in ipairs(Kurallar.sirala(yariscilar)) do
-		satirlar[sira] = { id = y.oyuncu.UserId, ad = y.oyuncu.DisplayName, sure = y.bitis }
+		local odul = 0
+		if SEHIR and y.bitis and y.oyuncu.Parent then
+			odul = math.floor((Rotalar.ODUL[sira] or Rotalar.ODUL[#Rotalar.ODUL]) * km * pay)
+			Cuzdan.ekle(y.oyuncu, odul, sira == 1 and "Race won" or "Race finished")
+		end
+		satirlar[sira] = { id = y.oyuncu.UserId, ad = y.oyuncu.DisplayName, sure = y.bitis, odul = odul }
 		if y.oyuncu.Parent then
 			y.oyuncu:SetAttribute("yarista", false)
+			-- sehirde yaris bir kerelik katilimdir; yoksa oyuncu gezerken tekrar izgaraya cekilir
+			if SEHIR then y.oyuncu:SetAttribute("katildi", false) end
 			if araba(y.oyuncu) == y.model and y.oyuncu.Character then carpismaGrubu(y.oyuncu, "Default") end
 		end
 	end
@@ -191,12 +213,12 @@ end
 
 while #rotalar > 0 do
 	local rota = lobi()
-	local parkur = Kurallar.parkur(rota, P)
+	local parkur = Kurallar.parkur(rota, hat(rota))
 	durum:SetAttribute("rota", rota.id)
 	for _, o in ipairs(Players:GetPlayers()) do o:SetAttribute("toplamTur", rota.tur or 1) end
 	local yariscilar = izgarayaDiz(parkur, katilanlar())
 	if #yariscilar > 0 then
 		yaris(parkur, yariscilar)
-		sonuc(yariscilar)
+		sonuc(yariscilar, parkur)
 	end
 end

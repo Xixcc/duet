@@ -56,4 +56,59 @@ function Sehir.bolge(konum)
 	return ns .. " " .. ew .. " District"
 end
 
+-- yol numaralari (1..7, kesirli olabilir) -> dunya noktasi; y = 0
+function Sehir.kavsak(i, j)
+	local function eksen(k)
+		local a = math.floor(k)
+		local b = math.min(a + 1, #yollar)
+		return yollar[a].orta + (yollar[b].orta - yollar[a].orta) * (k - a)
+	end
+	return Vector3.new(eksen(i), 0, eksen(j))
+end
+
+-- yaris hatti: rota.kavsaklar arasinda caddeleri izler, koseler yuvarlanir, 4 m'de bir nokta.
+-- Geometri.oku ile ayni bicim: { p, k (1/stud, + sola), kar }
+function Sehir.hat(rota)
+	local kose = {}
+	for _, k in ipairs(rota.kavsaklar) do table.insert(kose, Sehir.kavsak(k[1], k[2])) end
+	local n, R = #kose, 14 * S
+	local ham = {}
+	for i = 1, n do
+		local v = kose[i]
+		local once = (i > 1 and kose[i - 1]) or (rota.kapali and kose[n])
+		local sonra = (i < n and kose[i + 1]) or (rota.kapali and kose[1])
+		if once and sonra and math.abs((v - once).Unit:Dot((sonra - v).Unit)) < 0.99 then
+			local a, b = v + (once - v).Unit * R, v + (sonra - v).Unit * R
+			for t = 0, 8 do
+				local u = t / 8
+				table.insert(ham, a * (1 - u) ^ 2 + v * (2 * u * (1 - u)) + b * u ^ 2)
+			end
+		else
+			table.insert(ham, v)
+		end
+	end
+	if rota.kapali then table.insert(ham, ham[1]) end
+	local noktalar, ARALIK, artan = {}, 4 * S, 0
+	for i = 1, #ham - 1 do
+		local a, b = ham[i], ham[i + 1]
+		local boy = (b - a).Magnitude
+		while artan < boy do
+			table.insert(noktalar, a:Lerp(b, artan / boy))
+			artan += ARALIK
+		end
+		artan -= boy
+	end
+	local P, m = {}, #noktalar
+	for i = 1, m do
+		local d1 = noktalar[i] - noktalar[(i - 2) % m + 1]
+		local d2 = noktalar[i % m + 1] - noktalar[i]
+		local k = 0
+		if (rota.kapali or (i > 1 and i < m)) and d1.Magnitude > 0.1 and d2.Magnitude > 0.1 then
+			k = math.atan2(d1.Unit:Cross(d2.Unit).Y, d1.Unit:Dot(d2.Unit)) / ARALIK
+		end
+		P[i] = { p = noktalar[i], k = k, kar = 0 }
+	end
+	return P
+end
+
 return Sehir

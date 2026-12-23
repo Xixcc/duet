@@ -2,6 +2,16 @@
 
 Bulut oturumundaki çalışmanın özeti (Aralık 2026). Yeni oturum önce bunu, sonra [roblox/README.md](roblox/README.md) ve [README.md](README.md) dosyalarını okusun. Kullanıcıyla Türkçe konuşuluyor.
 
+## 2026-12-24 gece: açık dünya içeriği
+
+Şehir yarışları, kurye işi, hız radarı, drift parası, altın jetonlar, harita, boya atölyesi,
+gece/gündüz ve Cash sıralaması eklendi (ayrıntı: roblox/README.md).
+Studio'da tek oyuncuyla sınandı: Downtown Loop 3 tur baştan sona (otomatik pilot, yoldan çıkmadan),
+Boulevard Sprint başlatma ve yarıştan çıkma, kurye teslimi, radar, drift, boya, jeton,
+araç satın alma, telefon düğmeleri; test pisti modunda yarış başlıyor. Output boş (DataStore uyarısı dışında).
+Sınanmadı: iki oyuncu, Ring Road, sprintin bitişi, telefon emülatörü, DataStore kaydı.
+Para dengesi tahmini; gerçek oyuncuyla ayarlanmalı.
+
 ## Sıradaki iş
 
 Açık dünya şehri, telefon/garaj ve sürdükçe para çalışıyor; dil İngilizce (ayrıntı: roblox/README.md, roblox/VARLIKLAR.md). Sıra: şehir içi yarış rotaları (mevcut yarış sistemini şehre bağlamak), iki oyuncuyla deneme, telefon emülatörü. Kullanıcıyla Türkçe konuşulur.

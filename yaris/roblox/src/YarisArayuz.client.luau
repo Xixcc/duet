@@ -13,12 +13,17 @@ local Kurallar = require(Kok:WaitForChild("YarisKurallari"))
 local Geometri = require(Kok:WaitForChild("Geometri"))
 local Arayuz = require(Kok:WaitForChild("Arayuz"))
 local Veri = require(Kok:WaitForChild("Pistler")).al(Ayar.PIST)
-if Veri.sehir then return end -- sehir yarislari henuz yok
 local durum = ReplicatedStorage:WaitForChild("YarisDurumu")
 local istek = durum:WaitForChild("Istek")
 local oyuncu = Players.LocalPlayer
 
-local P, S, RENK = Geometri.oku(Veri.cizgi), Ayar.OLCEK, Arayuz.RENK
+-- sehirde lobi telefondadir, harita Dunya.client'tadir ve her rotanin kendi hatti vardir
+local SEHIR = Veri.sehir and require(Kok:WaitForChild("Sehir"))
+local S, RENK = Ayar.OLCEK, Arayuz.RENK
+local P = not SEHIR and Geometri.oku(Veri.cizgi) or {}
+local function hat(r)
+	return SEHIR and SEHIR.hat(r) or P
+end
 local ekran = Arayuz.ekran(oyuncu, "YarisArayuz")
 local UZUN = UDim2.new
 
@@ -27,7 +32,7 @@ local function sure(t)
 end
 
 ---------------------------------------------------------------- durum seridi (ust orta)
-local serit = Arayuz.panel(ekran, Vector2.new(0.5, 0), UZUN(0.5, 0, 0, 8), UDim2.fromOffset(260, 34))
+local serit = Arayuz.panel(ekran, Vector2.new(0.5, 0), UZUN(0.5, 0, 0, SEHIR and 54 or 8), UDim2.fromOffset(260, 34))
 Arayuz.olcekle(serit)
 local seritYazi = Arayuz.yazi(serit, UZUN(0, 8, 0, 0), UZUN(1, -16, 1, 0), 16)
 
@@ -52,9 +57,9 @@ for k, r in ipairs(rotalar) do
 	cerceve.Color, cerceve.Thickness = RENK.sari, 2
 	cerceve.Parent = kart
 	Arayuz.yazi(kart, UDim2.fromOffset(10, 6), UDim2.fromOffset(180, 20), 15, RENK.yazi, Enum.TextXAlignment.Left).Text = r.ad
-	local parkur = Kurallar.parkur(r, P)
+	local parkur = Kurallar.parkur(r, hat(r))
 	Arayuz.yazi(kart, UDim2.fromOffset(10, 28), UDim2.fromOffset(180, 18), 12, RENK.soluk, Enum.TextXAlignment.Left).Text =
-		string.format("%s  ·  %.1f km", r.tip == "tur" and (r.tur .. " laps") or "Sprint", parkur.toplam / #P * Veri.uzunluk_m / 1000)
+		string.format("%s  ·  %.1f km", r.tip == "tur" and (r.tur .. " laps") or "Sprint", parkur.toplam * 4 / 1000)
 	local oy = Arayuz.yazi(kart, UDim2.fromOffset(190, 0), UDim2.fromOffset(32, 52), 18, RENK.sari)
 	kart.Activated:Connect(function() istek:FireServer("oy", r.id) end)
 	kartlar[r.id] = { cerceve = cerceve, oy = oy }
@@ -81,6 +86,7 @@ for _, q in ipairs(P) do
 	local v = Vector2.new(q.p.X, q.p.Z)
 	enAz, enCok = enAz:Min(v), enCok:Max(v)
 end
+if SEHIR then enAz, enCok = Vector2.zero, Vector2.one end
 local orta, aralik = (enAz + enCok) / 2, math.max(enCok.X - enAz.X, enCok.Y - enAz.Y)
 local function yer(konum)
 	local v = (Vector2.new(konum.X, konum.Z) - orta) / aralik * (BOY - 20)
@@ -160,9 +166,10 @@ local function sonucDoldur(metin)
 		local s = Arayuz.panel(sonuc, Vector2.new(0, 0), UDim2.fromOffset(10, 14 + k * 34), UDim2.fromOffset(340, 30), 0)
 		s.BackgroundColor3 = benim and RENK.vurgu or RENK.kart
 		Arayuz.yazi(s, UDim2.fromOffset(8, 0), UDim2.fromOffset(30, 30), 18, MADALYA[k]).Text = tostring(k)
-		Arayuz.yazi(s, UDim2.fromOffset(46, 0), UDim2.fromOffset(180, 30), 15, RENK.yazi, Enum.TextXAlignment.Left).Text = y.ad
-		Arayuz.yazi(s, UDim2.fromOffset(228, 0), UDim2.fromOffset(102, 30), 15, RENK.yazi, Enum.TextXAlignment.Right).Text =
-			y.sure and string.format("%d:%06.3f", y.sure // 60, y.sure % 60) or "DNF"
+		Arayuz.yazi(s, UDim2.fromOffset(46, 0), UDim2.fromOffset(130, 30), 15, RENK.yazi, Enum.TextXAlignment.Left).Text = y.ad
+		Arayuz.yazi(s, UDim2.fromOffset(178, 0), UDim2.fromOffset(152, 30), 15, RENK.yazi, Enum.TextXAlignment.Right).Text =
+			(y.sure and string.format("%d:%06.3f", y.sure // 60, y.sure % 60) or "DNF")
+			.. ((y.odul or 0) > 0 and ("  $" .. y.odul) or "")
 		table.insert(satirlar, s)
 	end
 	sonuc.Size = UDim2.fromOffset(360, 56 + gosterilen * 34)
@@ -177,6 +184,10 @@ local function kapiKur(rotaId)
 	local rota
 	for _, r in ipairs(rotalar) do
 		if r.id == rotaId then rota = r end
+	end
+	if SEHIR then -- uyarilar icin rota hatti; isaretleri Dunya.client cizer
+		P = rota and SEHIR.hat(rota) or {}
+		return
 	end
 	if not rota or rota.tip ~= "sprint" then return end
 	local i = math.floor(rota.bitis * #P) + 1
@@ -201,21 +212,29 @@ local function kapiKur(rotaId)
 	kapi.Parent = workspace
 end
 
+local cik = Arayuz.dugme(ekran, UZUN(1, -92, 0, 124), UDim2.fromOffset(80, 44), RENK.vurgu, 14)
+cik.Name, cik.Text = "Cik", "QUIT"
+cik.Visible = false
+cik.Activated:Connect(function() istek:FireServer("katil", false) end)
+
 ---------------------------------------------------------------- her kare
-local sonRota, sonTurAni
+local sonRota, sonTurAni, yarisaGirdi
 RunService.RenderStepped:Connect(function()
 	local faz = durum:GetAttribute("faz")
 	local kalan = durum:GetAttribute("an") - workspace:GetServerTimeNow()
 	local rota = durum:GetAttribute("rota")
 	local yarista = oyuncu:GetAttribute("yarista") == true
 	local lobide = faz == "bekleme" or faz == "lobi"
+	if yarista then yarisaGirdi = true elseif faz ~= "sonuc" then yarisaGirdi = false end
 	local yarisiyor = yarista and (faz == "geri_sayim" or faz == "yaris")
 	if rota ~= sonRota then sonRota = rota kapiKur(rota) end
 
-	lobi.Visible = lobide
-	sonuc.Visible = faz == "sonuc"
+	lobi.Visible = lobide and not SEHIR
+	serit.Visible = not SEHIR or yarista or (oyuncu:GetAttribute("katildi") == true and faz == "lobi")
+	sonuc.Visible = faz == "sonuc" and (not SEHIR or yarisaGirdi)
 	bilgi.Visible = yarisiyor
-	harita.Visible = not lobide and faz ~= "sonuc"
+	cik.Visible = SEHIR ~= nil and yarisiyor and oyuncu:GetAttribute("katildi") == true
+	harita.Visible = not SEHIR and not lobide and faz ~= "sonuc"
 
 	if lobide then
 		local katilan, oylar = 0, {}
@@ -275,7 +294,7 @@ RunService.RenderStepped:Connect(function()
 	uyari.Text = ""
 	local m = workspace:FindFirstChild("Araba_" .. oyuncu.UserId)
 	local govde = m and m.PrimaryPart
-	if faz == "yaris" and yarista and govde and not oyuncu:GetAttribute("bitisSn") then
+	if faz == "yaris" and yarista and govde and #P > 0 and not oyuncu:GetAttribute("bitisSn") then
 		local i = oyuncu:GetAttribute("sonNokta") or 1
 		local yon = (P[i % #P + 1].p - P[i].p).Unit
 		local toplam = oyuncu:GetAttribute("toplamTur") or 1

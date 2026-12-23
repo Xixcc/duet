@@ -64,12 +64,18 @@ local function enYakin(yer)
 end
 
 local function pisteDon()
-	if not arabaBul() then return end
-	if SEHIR then
+	if not arabaBul() or govde.Anchored then return end
+	if SEHIR and not oyuncu:GetAttribute("yarista") then
 		araba:PivotTo(SEHIR.yolaOturt(govde.Position))
 		govde.AssemblyLinearVelocity = Vector3.zero
 		govde.AssemblyAngularVelocity = Vector3.zero
 		return
+	end
+	if SEHIR then -- yarista: rotada son sayilan noktaya
+		local id = ReplicatedStorage.YarisDurumu:GetAttribute("rota")
+		for _, r in ipairs(require(Kok.Rotalar).LISTE) do
+			if r.id == id then P = SEHIR.hat(r) end
+		end
 	end
 	local i = oyuncu:GetAttribute("yarista") and oyuncu:GetAttribute("sonNokta") or enYakin(govde.Position)
 	local ileri = (P[i % #P + 1].p - P[i].p) * Vector3.new(1, 0, 1)

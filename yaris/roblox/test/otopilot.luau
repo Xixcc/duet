@@ -8,7 +8,15 @@ local CESARET = 1.0 -- viraj hizi: asfalt tutunmasinin kati
 local Kok = game.ReplicatedStorage.Yaris
 local Ayar, Geometri, Fizik = require(Kok.Ayar), require(Kok.Geometri), require(Kok.Fizik)
 local Veri = require(Kok.Pistler).al(Ayar.PIST)
-local P = Geometri.oku(Veri.cizgi)
+local P
+if Veri.sehir then -- sehirde: o anki yaris rotasi
+	local id = game.ReplicatedStorage.YarisDurumu:GetAttribute("rota")
+	for _, r in ipairs(require(Kok.Rotalar).LISTE) do
+		if r.id == id then P = require(Kok.Sehir).hat(r) end
+	end
+else
+	P = Geometri.oku(Veri.cizgi)
+end
 local S, n = Ayar.OLCEK, #P
 local oyuncu = game.Players.LocalPlayer
 local araba = workspace["Araba_" .. oyuncu.UserId]

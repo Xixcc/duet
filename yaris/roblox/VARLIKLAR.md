@@ -10,3 +10,5 @@ Kural: oyuna eklenen her model, ses, yazı tipi, görsel ve ad burada yazılır.
 | Yazı tipi (Gotham), `electronicpingshort.wav` | Roblox ile gelen içerik | Yalnız Roblox içinde |
 | Deneme pisti | Kendi tasarımımız (`uret.py`) | |
 | Uzun pist (`nordschleife`) | © OpenStreetMap katkıcıları, ODbL | Açılırsa atıf görünür kalmalı; "Nürburgring" adı ve logosu izinsiz kullanılmaz |
+
+2026-12-24: kurye işareti, radar direkleri, jetonlar, harita ve yaris kapilari da kodla parçalardan üretilir; dış model, görsel ya da ses yok.

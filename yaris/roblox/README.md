@@ -21,6 +21,22 @@ Lobi → geri sayım → yarış → sonuç döngüsü sunucuda döner. Oyuncu "
 - Yeni rota: `src/Rotalar.luau` listesine bir satır (`tur` ya da `sprint`). Kurallar aynı dosyada; `min_oyuncu` sınama için 1, yayında 2 yapılmalı.
 - Yeni pist: `src/Pistler.luau`. Açılan pist `src/Ayar.luau` içindeki `PIST` (`test`: 1,2 km deneme pisti, `nordschleife`: 20 km).
 
+## Açık dünya (PIST = "sehir", varsayılan)
+
+Telefon (T tuşu ya da PHONE): Garage, Races, Courier, Paint. Sol üstte şehir haritası.
+
+| Para kaynağı | Kural | Dosya |
+|---|---|---|
+| Sürüş | metre başına 0.25 x araç çarpanı | SehirSunucu, Arabalar |
+| Yarış | Downtown Loop, Boulevard Sprint, Ring Road Grand Prix; km başına 600/350/200/100, tek başına %40 | Rotalar, YarisSunucu |
+| Kurye | metre başına 0.6 x çarpan; zamanında teslim serisi en çok x2, geç teslim yarı ücret | Isler |
+| Hız radarı | 6 nokta, 100 km/s üstü her km/s için 2 x çarpan, 20 sn bekleme | Isler |
+| Drift | yan kayma süresi ve hızına göre | Isler |
+| Altın jeton | 24 adet, 75 x çarpan, 4 dk sonra geri gelir | Isler |
+
+Bir gün 12 dakika sürer; gece sokak lambaları, pencereler ve farlar yanar.
+Boya 250, seçim araç başına kaydedilir.
+
 ## Dosyalar
 
 | Dosya | İş |

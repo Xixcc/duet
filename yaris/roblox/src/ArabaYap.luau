@@ -23,6 +23,7 @@ return function(ad, cf, renk, kanat)
 	end
 
 	local govde = parca("Part", "Govde", Vector3.new(1.8, 0.3, 4.2), Vector3.zero, renk, nil, 2)
+	govde:SetAttribute("boya", true)
 	govde.Massless = false
 	model.PrimaryPart = govde
 
@@ -34,7 +35,9 @@ return function(ad, cf, renk, kanat)
 		return p
 	end
 	local function ek(sinif, isim, boyut, yer, tonu, malzeme)
-		return kaynakla(parca(sinif, isim, boyut, yer, tonu, malzeme))
+		local p = kaynakla(parca(sinif, isim, boyut, yer, tonu, malzeme))
+		if tonu == renk then p:SetAttribute("boya", true) end -- boya atolyesi bunlari degistirir
+		return p
 	end
 
 	-- kaporta: burun egimi, kaput, kapilar, arka guverte
@@ -43,7 +46,11 @@ return function(ad, cf, renk, kanat)
 	for _, x in ipairs({ -0.8, 0.8 }) do
 		ek("Part", "Kapi", Vector3.new(0.2, 0.42, 1.5), Vector3.new(x, 0.36, 0.1), renk)
 		ek("Part", "Marspiyel", Vector3.new(0.12, 0.14, 2.1), Vector3.new(x * 1.14, -0.02, 0), SIYAH)
-		ek("Part", "Far", Vector3.new(0.42, 0.1, 0.06), Vector3.new(x * 0.7, 0.04, -2.12), Color3.fromRGB(255, 250, 220), Enum.Material.Neon)
+		local far = ek("Part", "Far", Vector3.new(0.42, 0.1, 0.06), Vector3.new(x * 0.7, 0.04, -2.12), Color3.fromRGB(255, 250, 220), Enum.Material.Neon)
+		local isik = Instance.new("SpotLight")
+		isik.Face, isik.Angle, isik.Range, isik.Brightness = Enum.NormalId.Front, 70, 60, 2
+		isik.Enabled = game:GetService("Lighting").ClockTime >= 18.2 or game:GetService("Lighting").ClockTime < 6
+		isik.Parent = far
 		ek("Part", "Stop", Vector3.new(0.5, 0.1, 0.06), Vector3.new(x * 0.66, 0.42, 2.12), Color3.fromRGB(255, 30, 30), Enum.Material.Neon)
 	end
 	ek("Part", "Guverte", Vector3.new(1.8, 0.46, 1.25), Vector3.new(0, 0.38, 1.475), renk)
