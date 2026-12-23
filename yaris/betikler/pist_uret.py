@@ -219,6 +219,12 @@ def tur(kosul):
 
 
 CIKTI.mkdir(parents=True, exist_ok=True)
+# merkez cizgi: arazi/cevre betigi ve oyun (yapay zeka, sira takibi) icin
+(CIKTI / "cizgi.json").write_text(json.dumps({
+    "sutunlar": ["x", "y", "z", "egrilik", "karusel"], "aralik_m": round(ds, 4),
+    "noktalar": [[round(X[i], 2), round(Y[i], 2), round(Z[i] - z0, 2), round(K[i], 5),
+                  round(max(0.0, karusel.get(i, 0.0)), 2)] for i in range(N)],
+}, separators=(",", ":")) + "\n")
 (v_kuru, t_kuru), (v_islak, t_islak) = tur("kuru"), tur("islak")
 liste = []
 for (no, ad, _), i0, i1 in zip(virajlar, sinir, sinir[1:]):
@@ -237,7 +243,7 @@ for (no, ad, _), i0, i1 in zip(virajlar, sinir, sinir[1:]):
     })
 
 ozet = {
-    "uzunluk_m": round(N * ds), "yukseklik_farki_m": round(max(Z) - min(Z), 1),
+    "uzunluk_m": round(N * ds), "z0_m": round(z0, 2), "yukseklik_farki_m": round(max(Z) - min(Z), 1),
     "en_dik_cikis_yuzde": round(100 * max(EGIM), 1), "en_dik_inis_yuzde": round(100 * min(EGIM), 1),
     "ornek_tur_sn": {"kuru": round(t_kuru, 1), "islak": round(t_islak, 1)},
     "en_yuksek_hiz_kmh": round(3.6 * max(v_kuru)),

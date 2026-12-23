@@ -42,3 +42,14 @@ python betikler/onizleme.py
 | Sürtünme | Tipik değerler, pistte ölçülmedi |
 
 Atıf ve lisans: [veri/KAYNAK.md](veri/KAYNAK.md).
+
+### Arazi ve çevre
+
+```bash
+python betikler/yukseklik_al.py   # veri/yukseklik.npz (yalnizca veri degisirse)
+python betikler/cevre_uret.py     # pist_uret.py'den sonra
+```
+
+- `parcalar/arazi/`: 1 km'lik 42 arazi karosu, gerçek yükseklikten (20 m ızgara). Yolun yakınında arazi yolun altına indirildi.
+- `parcalar/cevre/`: ağaç, tribün, start kapısı, fren ve viraj levhaları. Her modelden bir tane var; nereye konacakları `yerlesim.json` içinde (`konum_blender`, `donus_z` radyan, `olcek`).
+- Orman, tribün ve levha yerleri temsilidir; gerçek yerleşim değildir.
