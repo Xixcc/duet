@@ -1,4 +1,5 @@
 -- Istemci: araba fizigi, gosterge, tur suresi. R: piste don, K: islak/kuru.
+-- Sira, tur ve sure yaris sistemindedir (YarisSunucu / YarisArayuz).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,49 +10,42 @@ local Kok = ReplicatedStorage:WaitForChild("Yaris")
 local Ayar = require(Kok:WaitForChild("Ayar"))
 local Fizik = require(Kok:WaitForChild("Fizik"))
 local Geometri = require(Kok:WaitForChild("Geometri"))
-local Veri = require(Kok:WaitForChild("VeriCizgi"))
+local Arayuz = require(Kok:WaitForChild("Arayuz"))
+local Veri = require(Kok:WaitForChild("Pistler")).al(Ayar.PIST)
 
 local oyuncu = Players.LocalPlayer
 local P = Geometri.oku(Veri.cizgi)
 local S = Ayar.OLCEK
 workspace.Gravity = Ayar.YERCEKIMI
 
-local ekran = Instance.new("ScreenGui")
-ekran.ResetOnSpawn = false
-ekran.Parent = oyuncu:WaitForChild("PlayerGui")
-local function etiket(sinif, x, y, en, boy)
-	local t = Instance.new(sinif)
-	t.Position, t.Size = UDim2.new(0.5, x, 0, y), UDim2.fromOffset(en, boy)
-	t.BackgroundTransparency = 0.35
-	t.BackgroundColor3 = Color3.new()
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.Font = Enum.Font.GothamBold
-	t.TextSize = 20
-	t.Parent = ekran
-	return t
+-- hiz gostergesi alt ortada, iki yuvarlak dugme sag kenarda (ziplama dugmesinin ustunde)
+local RENK = Arayuz.RENK
+local ekran = Arayuz.ekran(oyuncu, "SurusArayuz")
+local kadran = Arayuz.panel(ekran, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12), UDim2.fromOffset(170, 92))
+Arayuz.olcekle(kadran)
+local hizYazi = Arayuz.yazi(kadran, UDim2.fromOffset(0, 4), UDim2.fromOffset(170, 52), 50)
+Arayuz.yazi(kadran, UDim2.fromOffset(0, 54), UDim2.fromOffset(170, 14), 12, RENK.soluk).Text = "km/s"
+local virajYazi = Arayuz.yazi(kadran, UDim2.fromOffset(8, 70), UDim2.fromOffset(154, 18), 13, RENK.sari)
+
+local function yuvarlak(sira)
+	local d = Arayuz.dugme(ekran, UDim2.new(1, -68, 0.45, sira * 64 - 32), UDim2.fromOffset(56, 56), RENK.zemin, 13)
+	d.AnchorPoint = Vector2.new(0, 0.5)
+	d.BackgroundTransparency = 0.2
+	d:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+	return d
 end
-local gosterge = etiket("TextLabel", -200, 8, 400, 56)
-local donDugme = etiket("TextButton", -200, 70, 195, 36)
-donDugme.Text = "Piste don (R)"
-local atif = etiket("TextLabel", -170, 0, 340, 20) -- ODbL atfi
-atif.Position = UDim2.new(1, -350, 1, -24)
-atif.TextSize = 13
-atif.Text = "Harita verisi (c) OpenStreetMap katkicilari"
-local islakDugme = etiket("TextButton", 5, 70, 195, 36)
+local donDugme, islakDugme = yuvarlak(0), yuvarlak(1)
+donDugme.Text = "PİSTE\nDÖN"
+
+local atif = Arayuz.yazi(ekran, UDim2.new(1, -350, 1, -20), UDim2.fromOffset(340, 18), 12, RENK.soluk, Enum.TextXAlignment.Right) -- ODbL atfi
+atif.Text = Veri.atif or ""
 
 local islak = false
-local ara, basla, enIyi = 1, nil, nil
-local KAPI = 12 -- tur sayilmasi icin sirayla gecilen kontrol noktasi
-local sonraki = KAPI -- siradaki hedef start cizgisi: ilk geciste sure baslar
-
-local function sure(t)
-	return string.format("%d:%06.3f", t // 60, t % 60)
-end
 
 local araba, govde
 local function arabaBul()
 	local m = workspace:FindFirstChild("Araba_" .. oyuncu.UserId)
-	if m ~= araba then araba, govde, basla, sonraki = m, nil, nil, KAPI end
+	if m ~= araba then araba, govde = m, nil end
 	if araba and not govde then govde = araba.PrimaryPart end
 	return govde
 end
@@ -67,7 +61,7 @@ end
 
 local function pisteDon()
 	if not arabaBul() then return end
-	local i = enYakin(govde.Position)
+	local i = oyuncu:GetAttribute("yarista") and oyuncu:GetAttribute("sonNokta") or enYakin(govde.Position)
 	local ileri = (P[i % #P + 1].p - P[i].p) * Vector3.new(1, 0, 1)
 	local yer = P[i].p + Vector3.new(0, 1.5 * S, 0)
 	araba:PivotTo(CFrame.lookAt(yer, yer + ileri.Unit))
@@ -75,12 +69,21 @@ local function pisteDon()
 	govde.AssemblyAngularVelocity = Vector3.zero
 end
 
-local function islakDegistir()
-	islak = not islak
-	islakDugme.Text = islak and "Zemin: islak (K)" or "Zemin: kuru (K)"
+local function zeminYaz()
+	islakDugme.Text = islak and "ISLAK" or "KURU"
 end
-islak = true
-islakDegistir()
+-- yarista herkes ayni (kuru) zeminde surer; zemin secimi yalnizca serbest suruste
+local function islakDegistir()
+	if oyuncu:GetAttribute("yarista") then return end
+	islak = not islak
+	zeminYaz()
+end
+zeminYaz()
+oyuncu:GetAttributeChangedSignal("yarista"):Connect(function()
+	local yarista = oyuncu:GetAttribute("yarista") == true
+	islakDugme.Visible = not yarista
+	if yarista then islak = false zeminYaz() end
+end)
 donDugme.Activated:Connect(pisteDon)
 islakDugme.Activated:Connect(islakDegistir)
 UserInputService.InputBegan:Connect(function(girdi, islendi)
@@ -136,28 +139,13 @@ RunService.PreSimulation:Connect(function(dt)
 		end
 	end
 
-	-- tur suresi
-	local i, uzaklik = enYakin(govde.Position)
-	local hedefI = 1 + math.floor((sonraki % KAPI) * #P / KAPI)
-	if uzaklik < 25 * S and math.abs(i - hedefI) < 15 then
-		if hedefI == 1 then
-			if basla and sonraki == KAPI then
-				local t = os.clock() - basla
-				enIyi = math.min(enIyi or t, t)
-			end
-			basla, sonraki = os.clock(), 1
-		else
-			sonraki += 1
-		end
-	end
+	local i = enYakin(govde.Position)
 	if govde.Position.Y < P[i].p.Y - 60 then pisteDon() end
 
-	ara = i
 	local ad = Veri.virajlar[#Veri.virajlar].ad
 	for _, v in ipairs(Veri.virajlar) do
-		if v.i <= ara then ad = v.ad end
+		if v.i <= i then ad = v.ad end
 	end
-	gosterge.Text = string.format("%d km/s  |  %s\nTur %s  |  En iyi %s",
-		math.floor(govde.AssemblyLinearVelocity.Magnitude / S * 3.6 + 0.5), ad,
-		basla and sure(os.clock() - basla) or "-", enIyi and sure(enIyi) or "-")
+	hizYazi.Text = tostring(math.floor(govde.AssemblyLinearVelocity.Magnitude / S * 3.6 + 0.5))
+	virajYazi.Text = ad
 end)

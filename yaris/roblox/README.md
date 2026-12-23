@@ -6,8 +6,15 @@
 |---|---|---|
 | Gaz, fren, direksiyon | W A S D / ok tuşları | Roblox'un sürüş kumandası |
 | El freni | Boşluk | "El freni" düğmesi / X |
-| Piste dön | R | Ekrandaki düğme |
-| Kuru / ıslak zemin | K | Ekrandaki düğme |
+| Piste dön (yarışta son sayılan noktaya) | R | Ekrandaki düğme |
+| Kuru / ıslak zemin (yalnız serbest sürüşte) | K | Ekrandaki düğme |
+
+## Yarış sistemi
+
+Lobi → geri sayım → yarış → sonuç döngüsü sunucuda döner. Oyuncu "Yarışa katıl"a basar ve rota kartına dokunarak oy verir. Sıra, tur ve süreyi sunucu tutar.
+
+- Yeni rota: `src/Rotalar.luau` listesine bir satır (`tur` ya da `sprint`). Kurallar aynı dosyada; `min_oyuncu` sınama için 1, yayında 2 yapılmalı.
+- Yeni pist: `src/Pistler.luau`. Açılan pist `src/Ayar.luau` içindeki `PIST` (`test`: 1,2 km deneme pisti, `nordschleife`: 20 km).
 
 ## Dosyalar
 
@@ -15,7 +22,12 @@
 |---|---|
 | `src/Ayar.luau` | Ölçek (3 stud = 1 m), sürtünme, araç ayarları |
 | `src/PistKur.server.luau` | Dünyayı kurar, arabaları verir |
-| `src/Surus.client.luau` | Sürüş, hız göstergesi, tur süresi |
+| `src/Surus.client.luau` | Sürüş, hız göstergesi |
+| `src/Rotalar.luau`, `src/YarisKurallari.luau` | Rotalar; ilerleme, tur, sıralama |
+| `src/YarisSunucu.server.luau` | Lobi, geri sayım, bitiş, sonuç |
+| `src/YarisArayuz.client.luau`, `src/Arayuz.luau` | Yarış arayüzü ve ortak arayüz dili |
+| `src/Pistler.luau` | Pist kaydı |
+| `test/otopilot.luau` | Studio'da Play sırasında arabayı kendi süren sınama betiği |
 | `src/Fizik.luau` | Süspansiyon, lastik tutunması, denge yardımı |
 | `src/Geometri.luau` | Yol üçgenleri |
 | `src/Veri*.luau` | `uret.py` üretir, elle değiştirilmez |
@@ -28,6 +40,8 @@ Betikleri değiştirdikten sonra `python uret.py` ile yer dosyasını yeniden ü
 lune run test/sinama.luau     # bu klasörden; Lune 0.10
 ```
 
-Roblox dışında, aynı geometri ve araç fiziği modülleriyle otomatik pilot kuru ve ıslakta birer tam tur atar. Roblox motorunun kendisi sınanmaz: dosya henüz Studio'da açılıp denenmedi.
+Roblox dışında, aynı geometri ve araç fiziği modülleriyle otomatik pilot kuru ve ıslakta birer tam tur atar. Roblox motorunun kendisi sınanmaz.
+
+Studio'da (Aralık 2026) tek oyuncuyla denendi: deneme pistinde sprint yarışı baştan sona, Output'ta hata yok. Henüz denenmeyenler: iki ve daha çok oyuncu, devre (turlu) yarışın yarış sistemiyle bitişi, telefon ve oyun kolu. `sinama.luau` bu değişikliklerden sonra çalıştırılmadı (bilgisayarda Lune yok).
 
 Harita verisi: © OpenStreetMap katkıcıları (ODbL). Bu atıf oyun içinde görünür, kaldırma. Oyuna "Nürburgring" adını ve logosunu koymak için izin gerekir.

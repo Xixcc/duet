@@ -5,6 +5,7 @@
 """
 import json
 import math
+import re
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -19,8 +20,8 @@ GECIS = 100.0
 ARAZI_UZAK = 250.0
 ALT = 1.6         # voksel yuvarlamasi yolu delmesin diye ek indirme, m
 
-pist = json.loads((KOK / "parcalar/pist/pist.json").read_text())
-C = np.array(json.loads((KOK / "parcalar/pist/cizgi.json").read_text())["noktalar"])
+pist = json.loads((KOK / "parcalar/pist/pist.json").read_text(encoding="utf-8"))
+C = np.array(json.loads((KOK / "parcalar/pist/cizgi.json").read_text(encoding="utf-8"))["noktalar"])
 ox, oy = (C[:, 0].max() + C[:, 0].min()) / 2, (C[:, 1].max() + C[:, 1].min()) / 2
 metin = "".join(
     f"{(x - ox) * OLCEK:.2f},{z * OLCEK:.2f},{-(y - oy) * OLCEK:.2f},{k / OLCEK:.6f},{kar:g};"
@@ -71,8 +72,65 @@ end
 return {{ hucre = {HUCRE * OLCEK}, x0 = {(xs[0] - ox) * OLCEK:.2f}, z0 = {-(ys[0] - oy) * OLCEK:.2f},
 	sutun = {len(xs)}, satirlar = satirlar }}
 '''
-(BURA / "src/VeriCizgi.luau").write_text(VeriCizgi)
-(BURA / "src/VeriArazi.luau").write_text(VeriArazi)
+(BURA / "src/VeriCizgi.luau").write_text(VeriCizgi, encoding="utf-8")
+(BURA / "src/VeriArazi.luau").write_text(VeriArazi, encoding="utf-8")
+
+# --- kisa deneme pisti (ozgun, duz; koordinatlar m) ---
+KONTROL = [(0, 0), (130, 0), (260, 0), (330, 25), (345, 90), (300, 130), (235, 125), (195, 165),
+           (215, 230), (180, 265), (115, 250), (90, 185), (30, 170), (-55, 140), (-75, 65), (-55, 15)]
+ADLAR = [(260, 0, "İlk viraj"), (235, 125, "S"), (180, 265, "Firkete"), (-55, 140, "Son viraj")]
+
+
+def kapali_egri(kontrol, aralik):
+    """merkezcil Catmull-Rom, sonra esit aralikli noktalar"""
+    K = np.array(kontrol, float)
+    n, ince = len(K), []
+    for i in range(n):
+        p = [K[(i + j - 1) % n] for j in range(4)]
+        t = [0.0]
+        for a, b in zip(p, p[1:]):
+            t.append(t[-1] + np.linalg.norm(b - a) ** 0.5)
+        for u in np.linspace(t[1], t[2], 60, endpoint=False):
+            A = [((t[j + 1] - u) * p[j] + (u - t[j]) * p[j + 1]) / (t[j + 1] - t[j]) for j in range(3)]
+            B = [((t[j + 2] - u) * A[j] + (u - t[j]) * A[j + 1]) / (t[j + 2] - t[j]) for j in range(2)]
+            ince.append(((t[2] - u) * B[0] + (u - t[1]) * B[1]) / (t[2] - t[1]))
+    ince = np.array(ince + [ince[0]])
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ince, axis=0), axis=1))])
+    adet = round(s[-1] / aralik)
+    u = np.arange(adet) * s[-1] / adet
+    return np.column_stack([np.interp(u, s, ince[:, 0]), np.interp(u, s, ince[:, 1])]), float(s[-1])
+
+
+T, boy = kapali_egri(KONTROL, 4.0)
+ileri = np.roll(T, -1, axis=0) - T
+onceki = np.roll(ileri, 1, axis=0)
+donus = np.arctan2(onceki[:, 0] * ileri[:, 1] - onceki[:, 1] * ileri[:, 0], (onceki * ileri).sum(axis=1))
+egrilik = donus / (boy / len(T))  # + sola
+tx, ty = (T.max(axis=0) + T.min(axis=0)) / 2
+TN = [((x - tx) * OLCEK, 0.0, -(y - ty) * OLCEK) for x, y in T]
+tmetin = "".join(f"{x:.2f},{y:.2f},{z:.2f},{k / OLCEK:.6f},0;" for (x, y, z), k in zip(TN, egrilik))
+tviraj = "\n".join(
+    f'\t{{ i = {int(np.argmin(np.hypot(T[:, 0] - x, T[:, 1] - y))) + 1}, ad = "{ad}" }},' for x, y, ad in ADLAR)
+PAY = 120.0
+txs = np.arange(T[:, 0].min() - PAY, T[:, 0].max() + PAY, HUCRE)
+tys = np.arange(T[:, 1].min() - PAY, T[:, 1].max() + PAY, HUCRE)
+duz = ",".join(["-4"] * len(txs))  # stud: yolun hemen altinda
+VeriTest = f'''-- uret.py tarafindan uretildi: kisa deneme pisti.
+local satirlar = {{}}
+for j = 1, {len(tys)} do
+	satirlar[j] = {{ {duz} }}
+end
+return {{
+	uzunluk_m = {boy:.0f},
+	virajlar = {{
+{tviraj}
+	}},
+	cizgi = "{tmetin}",
+	arazi = {{ hucre = {HUCRE * OLCEK}, x0 = {(txs[0] - tx) * OLCEK:.2f}, z0 = {-(tys[0] - ty) * OLCEK:.2f},
+		sutun = {len(txs)}, satirlar = satirlar }},
+}}
+'''
+(BURA / "src/VeriTest.luau").write_text(VeriTest, encoding="utf-8")
 
 # --- yer dosyasi ---
 sayac = 0
@@ -86,13 +144,16 @@ def oge(sinif, ad, ozellik="", cocuk=""):
 
 
 def betik(sinif, ad, dosya):
-    kaynak = (BURA / "src" / dosya).read_text()
+    kaynak = (BURA / "src" / dosya).read_text(encoding="utf-8")
     assert "]]>" not in kaynak and len(kaynak) < 200_000, f"{dosya}: {len(kaynak)} karakter"
     return oge(sinif, ad, f'<ProtectedString name="Source"><![CDATA[{kaynak}]]></ProtectedString>')
 
 
-i = len(C) - 12
-bx, by, bz = (C[i, 0] - ox) * OLCEK, C[i, 2] * OLCEK, -(C[i, 1] - oy) * OLCEK
+if re.search(r'PIST = "(\w+)"', (BURA / "src/Ayar.luau").read_text(encoding="utf-8")).group(1) == "test":
+    bx, by, bz = TN[-6]
+else:
+    i = len(C) - 12
+    bx, by, bz = (C[i, 0] - ox) * OLCEK, C[i, 2] * OLCEK, -(C[i, 1] - oy) * OLCEK
 dogma = oge("SpawnLocation", "Baslangic",
             '<bool name="Anchored">true</bool><bool name="CanCollide">false</bool>'
             '<bool name="CanQuery">false</bool><float name="Transparency">1</float>'
@@ -101,17 +162,19 @@ dogma = oge("SpawnLocation", "Baslangic",
             "<R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>"
             '<Vector3 name="size"><X>6</X><Y>1</Y><Z>6</Z></Vector3>')
 moduller = "".join(betik("ModuleScript", a, f"{a}.luau")
-                   for a in ("Ayar", "Geometri", "Fizik", "VeriCizgi", "VeriArazi"))
+                   for a in ("Ayar", "Geometri", "Fizik", "Pistler", "Rotalar", "YarisKurallari", "Arayuz", "VeriCizgi", "VeriArazi", "VeriTest"))
 govde = (
     oge("Workspace", "Workspace",
         '<bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">512</int>'
         '<int name="StreamingTargetRadius">2048</int>', dogma)
     + oge("Players", "Players", '<bool name="CharacterAutoLoads">false</bool>')
     + oge("ReplicatedStorage", "ReplicatedStorage", cocuk=oge("Folder", "Yaris", cocuk=moduller))
-    + oge("ServerScriptService", "ServerScriptService", cocuk=betik("Script", "PistKur", "PistKur.server.luau"))
+    + oge("ServerScriptService", "ServerScriptService", cocuk=betik("Script", "PistKur", "PistKur.server.luau")
+          + betik("Script", "YarisSunucu", "YarisSunucu.server.luau"))
     + oge("StarterPlayer", "StarterPlayer", cocuk=oge(
-        "StarterPlayerScripts", "StarterPlayerScripts", cocuk=betik("LocalScript", "Surus", "Surus.client.luau")))
+        "StarterPlayerScripts", "StarterPlayerScripts", cocuk=betik("LocalScript", "Surus", "Surus.client.luau")
+        + betik("LocalScript", "YarisArayuz", "YarisArayuz.client.luau")))
 )
-(BURA / "yaris.rbxlx").write_text(f'<roblox version="4">\n{govde}</roblox>\n')
+(BURA / "yaris.rbxlx").write_text(f'<roblox version="4">\n{govde}</roblox>\n', encoding="utf-8")
 print("cizgi", len(VeriCizgi), "arazi", len(VeriArazi), "karakter; hucre",
       int((uzak[:-1, :-1] < ARAZI_UZAK).sum()), "; yer dosyasi", (BURA / "yaris.rbxlx").stat().st_size)

@@ -4,13 +4,7 @@ Bulut oturumundaki çalışmanın özeti (Aralık 2026). Yeni oturum önce bunu,
 
 ## Sıradaki iş
 
-Oyunu Roblox Studio'da ilk kez denemek ve çalışır hale getirmek. Kullanıcı Studio'yu kendi bilgisayarında açıp yapılmasını istiyor.
-
-1. Studio'da `yaris/roblox/yaris.rbxlx` açık olmalı ve **Assistant → … → Manage MCP Servers → Enable Studio as MCP server** etkin olmalı (hızlı bağlantıdan Claude Code). Adımlar: https://create.roblox.com/docs/studio/mcp
-2. Play modunda dene, Output'taki hataları düzelt.
-3. Doğrula: pist kuruluyor, araba oluşuyor, oyuncu koltuğa oturuyor, gaz/fren/direksiyon/el freni çalışıyor, tur süresi sayıyor, R ve K tuşları çalışıyor.
-4. Bak: yolda delik veya basamak, yolun üstüne çıkan arazi, düşme, kare hızı (yaklaşık 62 bin parça), telefon emülatörü.
-5. Düzeltmeleri `roblox/src` içinde yap, `python uret.py` ile dosyayı yeniden üret (numpy gerekir), `lune run test/sinama.luau` ile sına (Lune 0.10), aynı dala commit edip gönder.
+Yarış sisteminin ilk hali Studio'da çalışıyor (ayrıntı: roblox/README.md). Sıra: iki oyuncuyla deneme (Studio: Test → 2 Players), telefon emülatörü, ardından şehir içi / şehir dışı rotaları ve pistleri. Araç ve çevre modelleri en sona. Kullanıcının isteği: önce sistem, sınama için kısa tek pist yeter.
 
 Dal: `claude/trusting-dijkstra-nrx7gu`. Pull request istenmedi.
 

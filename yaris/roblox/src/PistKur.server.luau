@@ -6,8 +6,8 @@ local Kok = ReplicatedStorage:WaitForChild("Yaris")
 local Ayar = require(Kok.Ayar)
 local Geometri = require(Kok.Geometri)
 local Fizik = require(Kok.Fizik)
-local Veri = require(Kok.VeriCizgi)
-local Arazi = require(Kok.VeriArazi)
+local Veri = require(Kok.Pistler).al(Ayar.PIST)
+local Arazi = Veri.arazi()
 
 Players.CharacterAutoLoads = false
 workspace.Gravity = Ayar.YERCEKIMI
@@ -106,7 +106,7 @@ for _, viraj in ipairs(Veri.virajlar) do
 end
 
 local metre = #P / Veri.uzunluk_m -- nokta / metre
-for s = 40, 240, 40 do
+for s = 40, Veri.cevre and 240 or 0, 40 do
 	local taban = cerceve(math.floor(s * metre) + 1, 17)
 	for basamak = 0, 5 do
 		kutu(taban * CFrame.new(basamak * 1.2 * S, (basamak + 1) * 0.3 * S, 0),
@@ -252,4 +252,4 @@ Players.PlayerRemoving:Connect(function(o)
 end)
 
 task.spawn(araziKur)
-task.spawn(agaclar)
+if Veri.cevre then task.spawn(agaclar) end
