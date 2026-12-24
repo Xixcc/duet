@@ -193,12 +193,14 @@ local function sonuc(yariscilar, parkur)
 	-- tek basina yaris farm'a donmesin
 	local pay = #yariscilar > 1 and 1 or 0.4
 	for sira, y in ipairs(Kurallar.sirala(yariscilar)) do
-		local odul = 0
+		local odul, rekor = 0, false
 		if SEHIR and y.bitis and y.oyuncu.Parent then
+			Cuzdan.olay(y.oyuncu, "yaris", 1)
+			rekor = Cuzdan.sure(y.oyuncu, parkur.rota.id, y.bitis)
 			odul = math.floor((Rotalar.ODUL[sira] or Rotalar.ODUL[#Rotalar.ODUL]) * km * pay)
 			Cuzdan.ekle(y.oyuncu, odul, sira == 1 and "Race won" or "Race finished")
 		end
-		satirlar[sira] = { id = y.oyuncu.UserId, ad = y.oyuncu.DisplayName, sure = y.bitis, odul = odul }
+		satirlar[sira] = { id = y.oyuncu.UserId, ad = y.oyuncu.DisplayName, sure = y.bitis, odul = odul, rekor = rekor }
 		if y.oyuncu.Parent then
 			y.oyuncu:SetAttribute("yarista", false)
 			-- sehirde yaris bir kerelik katilimdir; yoksa oyuncu gezerken tekrar izgaraya cekilir

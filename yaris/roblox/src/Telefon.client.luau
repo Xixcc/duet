@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
 local Kok = ReplicatedStorage:WaitForChild("Yaris")
@@ -14,6 +15,7 @@ local Arayuz = require(Kok:WaitForChild("Arayuz"))
 local Arabalar = require(Kok:WaitForChild("Arabalar"))
 local Rotalar = require(Kok:WaitForChild("Rotalar"))
 local Sehir = require(Kok:WaitForChild("Sehir"))
+local Ilerleme = require(Kok:WaitForChild("Ilerleme"))
 local sehirDurum = ReplicatedStorage:WaitForChild("SehirDurumu")
 local istek = sehirDurum:WaitForChild("Istek")
 local isIstek = sehirDurum:WaitForChild("Is")
@@ -30,7 +32,12 @@ end
 
 local paraKutu = Arayuz.panel(ekran, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8), UDim2.fromOffset(190, 40))
 Arayuz.olcekle(paraKutu)
-local paraYazi = Arayuz.yazi(paraKutu, UDim2.new(), UDim2.fromScale(1, 1), 22, RENK.sari)
+local paraYazi = Arayuz.yazi(paraKutu, UDim2.new(), UDim2.new(1, 0, 0, 32), 22, RENK.sari)
+local xpZemin = Arayuz.panel(paraKutu, Vector2.zero, UDim2.fromOffset(52, 31), UDim2.fromOffset(128, 4), 0)
+xpZemin.BackgroundColor3 = RENK.kart
+local xpDolu = Arayuz.panel(xpZemin, Vector2.zero, UDim2.new(), UDim2.fromScale(0, 1), 0)
+xpDolu.BackgroundColor3 = RENK.yesil
+local seviyeYazi = Arayuz.yazi(paraKutu, UDim2.fromOffset(8, 25), UDim2.fromOffset(40, 14), 11, RENK.soluk, Enum.TextXAlignment.Left)
 
 local ac = Arayuz.dugme(ekran, UDim2.new(0, 12, 0.55, 0), UDim2.fromOffset(64, 64), RENK.zemin, 12)
 ac.Name, ac.Text = "Ac", "PHONE"
@@ -66,6 +73,8 @@ local garaj = sayfaYap("Garage", "Garage")
 local yarislar = sayfaYap("Races", "Races")
 local kurye = sayfaYap("Courier", "Courier")
 local boya = sayfaYap("Paint", "Paint Shop")
+local yukseltme = sayfaYap("Upgrades", "Upgrades")
+local hedefler = sayfaYap("Goals", "Goals")
 
 local function sayfa(ad)
 	for n, f in pairs(sayfalar) do f.Visible = n == ad end
@@ -77,6 +86,7 @@ geri.Activated:Connect(function() sayfa("Ana") end)
 for k, u in ipairs({
 	{ "Garage", "GARAGE", RENK.vurgu }, { "Races", "RACES", RENK.yesil },
 	{ "Courier", "COURIER", Color3.fromRGB(190, 120, 20) }, { "Paint", "PAINT", Color3.fromRGB(110, 70, 180) },
+	{ "Upgrades", "TUNE", Color3.fromRGB(30, 130, 150) }, { "Goals", "GOALS", Color3.fromRGB(160, 60, 110) },
 }) do
 	local d = Arayuz.dugme(ana, UDim2.fromOffset(24 + ((k - 1) % 3) * 80, 10 + ((k - 1) // 3) * 80), UDim2.fromOffset(64, 64), u[3], 12)
 	d.Name, d.Text = u[1], u[2]
@@ -127,7 +137,8 @@ for _, r in ipairs(Rotalar.LISTE) do
 		string.format("%s  ·  %.1f km  ·  win $%s", r.tip == "tur" and (r.tur .. " laps") or "Sprint", km, bin(Rotalar.ODUL[1] * km))
 	local oy = Arayuz.yazi(kart, UDim2.fromOffset(208, 0), UDim2.fromOffset(32, 54), 18, RENK.sari)
 	kart.Activated:Connect(function() yarisIstek:FireServer("oy", r.id) end)
-	rotaKartlari[r.id] = { cerceve = c, oy = oy }
+	local rekor = Arayuz.yazi(kart, UDim2.fromOffset(150, 7), UDim2.fromOffset(86, 20), 12, RENK.sari, Enum.TextXAlignment.Right)
+	rotaKartlari[r.id] = { cerceve = c, oy = oy, rekor = rekor }
 end
 local katil = Arayuz.dugme(yarislar, UDim2.fromOffset(12, sira * 62 + 8), UDim2.fromOffset(246, 48), RENK.yesil, 18)
 katil.Name = "Katil"
@@ -160,6 +171,47 @@ for k, b in ipairs(Arabalar.BOYALAR) do
 	d.Activated:Connect(function() istek:FireServer("boya", k) end)
 end
 
+---------------------------------------------------------------- Upgrades
+local yukNot = Arayuz.yazi(yukseltme, UDim2.fromOffset(12, 0), UDim2.fromOffset(246, 20), 13, RENK.soluk)
+local parcaSatirlari = {}
+for k, p in ipairs(Ilerleme.PARCALAR) do
+	local s = Arayuz.panel(yukseltme, Vector2.zero, UDim2.fromOffset(12, 28 + (k - 1) * 104), UDim2.fromOffset(246, 96), 0)
+	s.BackgroundColor3 = RENK.kart
+	local ad = Arayuz.yazi(s, UDim2.fromOffset(12, 8), UDim2.fromOffset(220, 20), 16, RENK.yazi, Enum.TextXAlignment.Left)
+	Arayuz.yazi(s, UDim2.fromOffset(12, 28), UDim2.fromOffset(220, 16), 11, RENK.soluk, Enum.TextXAlignment.Left).Text = p.aciklama
+	local d = Arayuz.dugme(s, UDim2.fromOffset(10, 50), UDim2.fromOffset(226, 38), RENK.yesil, 15)
+	d.Name = p.id
+	d.Activated:Connect(function() istek:FireServer("yukselt", p.id) end)
+	parcaSatirlari[p.id] = { ad = ad, dugme = d, baslik = p.ad }
+end
+
+---------------------------------------------------------------- Goals
+local seviyeBuyuk = Arayuz.yazi(hedefler, UDim2.fromOffset(12, 0), UDim2.fromOffset(246, 40), 13, RENK.sari)
+seviyeBuyuk.TextWrapped = true
+local gorevSatirlari = {}
+for k = 1, Ilerleme.GOREV_SAYISI do
+	local s = Arayuz.panel(hedefler, Vector2.zero, UDim2.fromOffset(12, 46 + (k - 1) * 82), UDim2.fromOffset(246, 74), 0)
+	s.BackgroundColor3 = RENK.kart
+	local ad = Arayuz.yazi(s, UDim2.fromOffset(10, 6), UDim2.fromOffset(226, 32), 13, RENK.yazi, Enum.TextXAlignment.Left)
+	ad.TextWrapped = true
+	local alt = Arayuz.yazi(s, UDim2.fromOffset(10, 40), UDim2.fromOffset(226, 16), 11, RENK.soluk, Enum.TextXAlignment.Left)
+	local z = Arayuz.panel(s, Vector2.zero, UDim2.fromOffset(10, 60), UDim2.fromOffset(226, 6), 0)
+	z.BackgroundColor3 = RENK.zemin
+	local dolu = Arayuz.panel(z, Vector2.zero, UDim2.new(), UDim2.fromScale(0, 1), 0)
+	dolu.BackgroundColor3 = RENK.yesil
+	gorevSatirlari[k] = { kutu = s, ad = ad, alt = alt, dolu = dolu }
+end
+
+local function oku(ad)
+	local metin = oyuncu:GetAttribute(ad)
+	if not metin then return {} end
+	return HttpService:JSONDecode(metin)
+end
+
+local function sureMetni(sn)
+	return string.format("%d:%05.2f", sn // 60, sn % 60)
+end
+
 sayfa("Ana")
 local function acKapa()
 	telefon.Visible = not telefon.Visible
@@ -174,6 +226,10 @@ RunService.RenderStepped:Connect(function()
 	local para = oyuncu:GetAttribute("para") or 0
 	paraYazi.Text = "$" .. bin(para)
 	ac.Visible = not oyuncu:GetAttribute("yarista")
+	local xp, sv = oyuncu:GetAttribute("xp") or 0, oyuncu:GetAttribute("seviye") or 1
+	local alt, ust = Ilerleme.esik(sv), Ilerleme.esik(sv + 1)
+	seviyeYazi.Text = "LV " .. sv
+	xpDolu.Size = UDim2.fromScale(math.clamp((xp - alt) / (ust - alt), 0, 1), 1)
 	if oyuncu:GetAttribute("yarista") then telefon.Visible = false end
 	if not telefon.Visible then return end
 	saat.Text = os.date("%H:%M")
@@ -207,6 +263,44 @@ RunService.RenderStepped:Connect(function()
 	katil.BackgroundColor3 = not arabamVar() and RENK.kart or (ben and RENK.vurgu or RENK.yesil)
 	yarisNot.Text = (faz == "bekleme" or faz == "lobi") and (katilan .. " driver(s) ready. Racing alone pays 40%.")
 		or "A race is running. Join to enter the next one."
+
+	for id, k in pairs(rotaKartlari) do
+		local r = oyuncu:GetAttribute("rekor_" .. id)
+		k.rekor.Text = r and ("PB " .. sureMetni(r)) or ""
+	end
+
+	if yukseltme.Visible then
+		local id = oyuncu:GetAttribute("aktif")
+		local var = arabamVar() and id ~= nil
+		local y = var and oku("yukseltme")[id] or {}
+		local adi = ""
+		for _, a in ipairs(Arabalar.LISTE) do
+			if a.id == id then adi = a.ad end
+		end
+		yukNot.Text = var and ("Tuning your " .. adi) or "Get a car from the Garage first"
+		for parca, s in pairs(parcaSatirlari) do
+			local kademe = y[parca] or 0
+			local fiyat = Ilerleme.fiyat(parca, kademe)
+			s.ad.Text = s.baslik .. "   " .. string.rep("●", kademe) .. string.rep("○", Ilerleme.EN_YUKSEK - kademe)
+			s.dugme.Text = not fiyat and "MAXED" or ("UPGRADE  ·  $" .. bin(fiyat))
+			s.dugme.BackgroundColor3 = var and fiyat and para >= fiyat and RENK.yesil or RENK.zemin
+		end
+	end
+
+	if hedefler.Visible then
+		seviyeBuyuk.Text = string.format("Level %d  ·  %s XP to next\nDaily streak: %d day(s)", sv, bin(ust - xp),
+			oyuncu:GetAttribute("gunSeri") or 1)
+		local gorevler = oku("gorevler")
+		for k, s in ipairs(gorevSatirlari) do
+			local g = gorevler[k]
+			s.kutu.Visible = g ~= nil
+			if g then
+				s.ad.Text = Ilerleme.metin(g)
+				s.alt.Text = string.format("%s / %s   ·   reward $%s", bin(math.min(g.ilerleme, g.hedef)), bin(g.hedef), bin(g.odul))
+				s.dolu.Size = UDim2.fromScale(math.clamp(g.ilerleme / g.hedef, 0, 1), 1)
+			end
+		end
+	end
 
 	local aktif = oyuncu:GetAttribute("hedef") ~= nil
 	local seri = oyuncu:GetAttribute("seri") or 0

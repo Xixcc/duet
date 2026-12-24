@@ -51,7 +51,7 @@ function Fizik.adim(Ayar, durum, girdi, isin, uygula, dt, islak)
 			uygula(ust * yuk, baglanti)
 
 			local yuzey = Ayar.SURTUNME[carpma.yuzey] or Ayar.SURTUNME.cim
-			local mu = islak and yuzey.islak or yuzey.kuru
+			local mu = (islak and yuzey.islak or yuzey.kuru) * (A.tutunma or 1) -- lastik yukseltmesi
 			muTop += mu
 
 			local on = ileri

@@ -169,7 +169,7 @@ local function sonucDoldur(metin)
 		Arayuz.yazi(s, UDim2.fromOffset(46, 0), UDim2.fromOffset(130, 30), 15, RENK.yazi, Enum.TextXAlignment.Left).Text = y.ad
 		Arayuz.yazi(s, UDim2.fromOffset(178, 0), UDim2.fromOffset(152, 30), 15, RENK.yazi, Enum.TextXAlignment.Right).Text =
 			(y.sure and string.format("%d:%06.3f", y.sure // 60, y.sure % 60) or "DNF")
-			.. ((y.odul or 0) > 0 and ("  $" .. y.odul) or "")
+			.. ((y.odul or 0) > 0 and ("  $" .. y.odul) or "") .. (y.rekor and "  PB!" or "")
 		table.insert(satirlar, s)
 	end
 	sonuc.Size = UDim2.fromOffset(360, 56 + gosterilen * 34)

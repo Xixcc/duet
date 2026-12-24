@@ -13,6 +13,8 @@ local Sehir = require(Kok.Sehir)
 local Arabalar = require(Kok.Arabalar)
 local arabaYap = require(Kok.ArabaYap)
 local Cuzdan = require(Kok.Cuzdan)
+local Ilerleme = require(Kok.Ilerleme)
+local HttpService = game:GetService("HttpService")
 local S = Sehir.S
 
 Players.CharacterAutoLoads = true
@@ -188,16 +190,40 @@ local function yansit(o)
 	end
 	tablo.Cash.Value = math.floor(v.para)
 	o:SetAttribute("sahip", table.concat(idler, ","))
-	local tablo = o:FindFirstChild("leaderstats")
-	if tablo then tablo.Cash.Value = math.floor(v.para) end
+	o:SetAttribute("xp", math.floor(v.xp))
+	o:SetAttribute("seviye", Ilerleme.seviye(v.xp))
+	o:SetAttribute("gorevler", HttpService:JSONEncode(v.gorevler))
+	o:SetAttribute("yukseltme", HttpService:JSONEncode(v.yukseltme))
+	for rota, sn in pairs(v.rekor) do o:SetAttribute("rekor_" .. rota, sn) end
+end
+
+-- para kazanmanin tek yolu: cuzdan, xp ve seviye odulu birlikte yurur
+local function kazan(o, miktar)
+	local v = veri[o]
+	local once = Ilerleme.seviye(v.xp)
+	v.para += miktar
+	v.xp += miktar
+	for s = once + 1, Ilerleme.seviye(v.xp) do
+		local odul = Ilerleme.seviyeOdulu(s)
+		v.para += odul
+		bildirim:FireClient(o, "LEVEL " .. s .. "!  +$" .. odul)
+	end
 end
 
 local function kaydet(o)
 	local v = veri[o]
 	-- yuklenemediyse yazma: eski kaydin ustune sifir yazilmasin
 	if not (depo and v and v.kayitli) then return end
-	local ok, err = pcall(depo.SetAsync, depo, "u" .. o.UserId, { para = v.para, sahip = v.sahip, boya = v.boya })
-	if not ok then warn("Kayit yazilamadi: " .. tostring(err)) end
+	local blok = {
+		para = v.para, sahip = v.sahip, boya = v.boya, xp = v.xp, gorevler = v.gorevler, sayac = v.sayac,
+		yukseltme = v.yukseltme, rekor = v.rekor, sonGun = v.sonGun, gunSeri = v.gunSeri,
+	}
+	for deneme = 1, 3 do
+		local ok, err = pcall(depo.UpdateAsync, depo, "u" .. o.UserId, function() return blok end)
+		if ok then return end
+		warn("Kayit yazilamadi (" .. deneme .. "): " .. tostring(err))
+		task.wait(deneme * 2)
+	end
 end
 
 -- yer cekimi araba fizigi icin gercek degerde (dusuk); yaya ziplayinca ucmasin.
@@ -215,7 +241,7 @@ local function giris(o)
 	if veri[o] then return end
 	o.CharacterAdded:Connect(karakterAyarla)
 	if o.Character then task.spawn(karakterAyarla, o.Character) end
-	local v = { para = 0, sahip = {}, boya = {}, kayitli = false }
+	local v = { para = 0, sahip = {}, boya = {}, xp = 0, gorevler = {}, sayac = {}, yukseltme = {}, rekor = {}, gunSeri = 0, kayitli = false }
 	veri[o] = v
 	local tablo = Instance.new("Folder")
 	tablo.Name = "leaderstats"
@@ -227,12 +253,28 @@ local function giris(o)
 		local ok, eski = pcall(depo.GetAsync, depo, "u" .. o.UserId)
 		if ok then
 			v.kayitli = true
-			if eski then v.para, v.sahip, v.boya = eski.para or 0, eski.sahip or {}, eski.boya or {} end
+			for anahtar, deger in pairs(eski or {}) do v[anahtar] = deger end
 		else
 			warn("Kayit okunamadi: " .. tostring(eski))
 		end
 	end
+	-- okuma surerken oyuncu ayrildiysa hicbir sey yapma
+	if veri[o] ~= v or not o.Parent then return end
+	v.gorevler = Ilerleme.tamamla(v.gorevler, v.sayac)
+	local gun = os.time() // 86400
+	local seri, odul = Ilerleme.gunluk(v.sonGun, v.gunSeri, gun)
+	if seri then
+		v.sonGun, v.gunSeri = gun, seri
+		v.para += odul
+		o:SetAttribute("gunluk", odul)
+	end
+	o:SetAttribute("gunSeri", v.gunSeri)
 	yansit(o)
+	if seri then
+		task.delay(6, function()
+			if o.Parent then bildirim:FireClient(o, "Daily bonus, day " .. seri .. "  +$" .. odul) end
+		end)
+	end
 	if not o.Character then o:LoadCharacter() end
 end
 
@@ -244,6 +286,28 @@ local function boyaRengi(v, a)
 	local b = Arabalar.BOYALAR[v.boya[a.id] or 0]
 	local r = b and b.renk or a.renk
 	return Color3.fromRGB(r[1], r[2], r[3])
+end
+
+-- yukseltmeler arabaya nitelik olarak yazilir; fizigi istemci okur
+local function ayarUygula(o, a)
+	local c, y = araba[o], veri[o].yukseltme[a.id] or {}
+	c.model:SetAttribute("guc_kw", a.guc_kw * Ilerleme.carpan("motor", y.motor))
+	c.model:SetAttribute("tutunma", Ilerleme.carpan("lastik", y.lastik))
+	c.model:SetAttribute("fren", Ilerleme.carpan("fren", y.fren))
+end
+
+local function yukselt(o, parca)
+	local v, id = veri[o], o:GetAttribute("aktif")
+	if not (v and araba[o] and arac[id] and Ilerleme.parca(parca)) then return end
+	local y = v.yukseltme[id] or {}
+	local fiyat = Ilerleme.fiyat(parca, y[parca] or 0)
+	if not fiyat or v.para < fiyat then return end
+	v.para -= fiyat
+	y[parca] = (y[parca] or 0) + 1
+	v.yukseltme[id] = y
+	ayarUygula(o, arac[id])
+	yansit(o)
+	kaydet(o)
 end
 
 local function cagir(o, a)
@@ -258,10 +322,10 @@ local function cagir(o, a)
 	end
 	arabaSil(o)
 	local model, koltuk = arabaYap("Araba_" .. o.UserId, cf, boyaRengi(veri[o], a), a.kanat)
-	model:SetAttribute("guc_kw", a.guc_kw)
-	model.Parent = workspace
 	araba[o] = { model = model, koltuk = koltuk, carpan = a.carpan }
 	o:SetAttribute("aktif", a.id)
+	ayarUygula(o, a)
+	model.Parent = workspace
 	karakter:PivotTo(cf * CFrame.new(0, 2 * S, 0))
 	task.wait(0.2)
 	if not model.Parent then return end
@@ -288,6 +352,7 @@ end
 istek.OnServerEvent:Connect(function(o, tur, id)
 	if o:GetAttribute("yarista") then return end -- yarista arac degistirme yok
 	if tur == "boya" and type(id) == "number" then return boya(o, id) end
+	if tur == "yukselt" and type(id) == "string" then return yukselt(o, id) end
 	local v, a = veri[o], type(id) == "string" and arac[id]
 	if not (v and a) or bekleyen[o] then return end
 	if tur == "al" then
@@ -309,9 +374,28 @@ end)
 Cuzdan.ver = function(o, miktar, sebep)
 	local v = veri[o]
 	if not v then return end
-	v.para += miktar
+	kazan(o, miktar)
 	yansit(o)
 	if sebep then bildirim:FireClient(o, sebep .. "  +$" .. miktar) end
+end
+Cuzdan.gorev = function(o, tur, miktar)
+	local v = veri[o]
+	if not (v and v.gorevler[1]) then return end
+	local bitenler = Ilerleme.olay(v.gorevler, v.sayac, tur, miktar)
+	for _, g in ipairs(bitenler) do
+		kazan(o, g.odul)
+		bildirim:FireClient(o, "Goal complete  +$" .. g.odul)
+	end
+	yansit(o)
+	if #bitenler > 0 then task.spawn(kaydet, o) end
+end
+Cuzdan.sureBildir = function(o, rota, sn)
+	local v = veri[o]
+	if not v or (v.rekor[rota] and v.rekor[rota] <= sn) then return false end
+	v.rekor[rota] = sn
+	yansit(o)
+	task.spawn(kaydet, o)
+	return true
 end
 Cuzdan.carpan = function(o)
 	return araba[o] and araba[o].carpan or 1
@@ -325,7 +409,15 @@ Players.PlayerRemoving:Connect(function(o)
 	veri[o], bekleyen[o] = nil, nil
 end)
 game:BindToClose(function()
-	for o in pairs(veri) do kaydet(o) end
+	local kalan = 0
+	for o in pairs(veri) do
+		kalan += 1
+		task.spawn(function()
+			kaydet(o)
+			kalan -= 1
+		end)
+	end
+	while kalan > 0 do task.wait(0.1) end
 end)
 
 ---------------------------------------------------------------- surdukce para
@@ -341,8 +433,8 @@ while true do
 			local metre = (yer - a.son).Magnitude / S
 			-- 100 m/s ustu isinlanmadir; 1 m altinda duruyor sayilir
 			if metre > 1 and metre < 100 * dt then
-				v.para += metre * Arabalar.PARA_METRE * a.carpan
-				yansit(o)
+				kazan(o, metre * Arabalar.PARA_METRE * a.carpan)
+				Cuzdan.gorev(o, "metre", metre)
 			end
 		end
 		a.son = yer

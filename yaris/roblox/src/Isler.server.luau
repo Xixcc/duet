@@ -111,6 +111,8 @@ local function teslim(o, is)
 	local odul = is.metre * KURYE_METRE * Cuzdan.carpanAl(o) * (1 + math.max(seri - 1, 0) * 0.25)
 	if not zamaninda then odul *= 0.5 end
 	isBitir(o)
+	Cuzdan.olay(o, "kurye", 1)
+	if zamaninda then Cuzdan.olay(o, "zamaninda", 1) end
 	Cuzdan.ekle(o, odul, not zamaninda and "Late delivery" or (seri > 1 and "On time, streak x" .. seri or "Delivered on time"))
 end
 
@@ -150,6 +152,7 @@ task.spawn(function()
 				if not yarista and f.Magnitude < r.yari and kmh > RADAR_SINIR and kmh < 400
 					and os.clock() - (d.radar[n] or 0) > 20 then
 					d.radar[n] = os.clock()
+					Cuzdan.olay(o, "radar", 1)
 					Cuzdan.ekle(o, (kmh - RADAR_SINIR) * 2 * Cuzdan.carpanAl(o), string.format("Speed trap %d km/h", kmh))
 				end
 			end
@@ -164,7 +167,10 @@ task.spawn(function()
 				d.drift += hiz * dt * (aci / 30) * 0.6
 				d.bitis = os.clock() + 0.8
 			elseif d.drift > 0 and os.clock() > d.bitis then
-				if d.drift >= 10 then Cuzdan.ekle(o, d.drift * Cuzdan.carpanAl(o), "Drift") end
+				if d.drift >= 10 then
+					Cuzdan.olay(o, "drift", math.floor(d.drift))
+					Cuzdan.ekle(o, d.drift * Cuzdan.carpanAl(o), "Drift")
+				end
 				d.drift = 0
 			end
 			o:SetAttribute("drift", math.floor(d.drift))
@@ -206,6 +212,7 @@ task.spawn(function()
 					j.bos = os.clock() + 240
 					j.p.Transparency = 1
 					task.delay(240, function() j.p.Transparency = 0 end)
+					Cuzdan.olay(o, "jeton", 1)
 					Cuzdan.ekle(o, 75 * Cuzdan.carpanAl(o), "Gold token")
 				end
 			end

@@ -17,7 +17,7 @@ function Kurallar.parkur(rota, P)
 	else
 		toplam = (math.floor(rota.bitis * n) + 1 - bas) % n
 	end
-	return { n = n, bas = bas, toplam = toplam, P = P }
+	return { n = n, bas = bas, toplam = toplam, P = P, rota = rota }
 end
 
 -- izgarada k. sira (0'dan): nokta ve yan kayma (m)

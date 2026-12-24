@@ -16,7 +16,7 @@ local Veri = require(Kok:WaitForChild("Pistler")).al(Ayar.PIST)
 local oyuncu = Players.LocalPlayer
 local SEHIR = Veri.sehir and require(Kok:WaitForChild("Sehir"))
 local P = SEHIR and {} or Geometri.oku(Veri.cizgi)
-local GUC = Ayar.ARAC.guc_kw
+local GUC, FREN = Ayar.ARAC.guc_kw, Ayar.ARAC.fren_g
 local S = Ayar.OLCEK
 workspace.Gravity = Ayar.YERCEKIMI
 
@@ -147,6 +147,8 @@ RunService.PreSimulation:Connect(function(dt)
 	if not koltuk then return end
 	dt = math.min(dt, 1 / 30)
 	Ayar.ARAC.guc_kw = araba:GetAttribute("guc_kw") or GUC
+	Ayar.ARAC.tutunma = araba:GetAttribute("tutunma")
+	Ayar.ARAC.fren_g = FREN * (araba:GetAttribute("fren") or 1)
 
 	local hedef = koltuk.SteerFloat
 	direksiyon += math.clamp(hedef - direksiyon, -4 * dt, 4 * dt)
