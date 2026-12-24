@@ -16,7 +16,7 @@ return {
 	LISTE = {
 		{ id = "sehir_merkez", ad = "Downtown Loop", kategori = "city", pist = "sehir", tip = "tur", tur = 3, baslangic = 0,
 			kapali = true, kavsaklar = { { 4, 5 }, { 5, 5 }, { 5, 3 }, { 3, 3 }, { 3, 5 } } },
-		{ id = "sehir_bulvar", ad = "Boulevard Sprint", kategori = "city", pist = "sehir", tip = "sprint", baslangic = 0.07, bitis = 0.985,
+		{ id = "sehir_bulvar", ad = "Boulevard Sprint", kategori = "city", pist = "sehir", tip = "sprint", baslangic = 0.07, bitis = 0.94,
 			kavsaklar = { { 1, 4 }, { 6, 4 }, { 6, 2 }, { 2, 2 }, { 2, 6 }, { 7, 6 } } },
 		{ id = "sehir_tur", ad = "Ring Road Grand Prix", kategori = "city", pist = "sehir", tip = "tur", tur = 2, baslangic = 0,
 			kapali = true, kavsaklar = { { 4, 7 }, { 7, 7 }, { 7, 1 }, { 1, 1 }, { 1, 7 } } },

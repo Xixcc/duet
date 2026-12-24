@@ -9,7 +9,8 @@ gece/gündüz ve Cash sıralaması eklendi (ayrıntı: roblox/README.md).
 Studio'da tek oyuncuyla sınandı: Downtown Loop 3 tur baştan sona (otomatik pilot, yoldan çıkmadan),
 Boulevard Sprint başlatma ve yarıştan çıkma, kurye teslimi, radar, drift, boya, jeton,
 araç satın alma, telefon düğmeleri; test pisti modunda yarış başlıyor. Output boş (DataStore uyarısı dışında).
-Sınanmadı: iki oyuncu, Ring Road, sprintin bitişi, telefon emülatörü, DataStore kaydı.
+Sonradan: Ring Road 2 tur ve Boulevard Sprint bitişi de sınandı; sprint bitişi şehir kenarından geri çekildi.
+Sınanmadı: iki oyuncu, telefon emülatörü, DataStore kaydı.
 Para dengesi tahmini; gerçek oyuncuyla ayarlanmalı.
 
 ## Sıradaki iş
