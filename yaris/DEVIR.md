@@ -18,7 +18,8 @@ Para dengesi tahmini; gerçek oyuncuyla ayarlanmalı.
 Seviye, görevler, günlük ödül, araç yükseltme, tur rekoru, trafik, kıl payı ödülü, kurye türleri,
 yeni oyuncu ipuçları eklendi; kayıt UpdateAsync + yeniden denemeye geçti (ayrıntı: roblox/README.md).
 Studio'da tek oyuncuyla sınandı. DataStore yolu hiç çalışmadı (yer yayınlanmadı): ilk yayında
-kaydın gerçekten okunup yazıldığı doğrulanmalı. İki oyuncu ve telefon ekranı hâlâ sınanmadı.
+kaydın gerçekten okunup yazıldığı doğrulanmalı. Telefon düğmeleri küçük ekran için büyütüldü (hesapla; gerçek cihazda bakılmadı).
+İki oyuncu ve gerçek telefon ekranı hâlâ sınanmadı.
 
 ## Sıradaki iş
 

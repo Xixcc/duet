@@ -2968,13 +2968,14 @@ local yarisIstek = yarisDurum:WaitForChild("Istek")
 local oyuncu = Players.LocalPlayer
 local RENK = Arayuz.RENK
 local ekran = Arayuz.ekran(oyuncu, "TelefonArayuz")
+ekran.IgnoreGuiInset = true -- telefon ust cubuk payini da kullanir
 ekran.DisplayOrder = 5
 
 local function bin(n) -- 12500 -> 12,500
 	return (tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
 end
 
-local paraKutu = Arayuz.panel(ekran, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8), UDim2.fromOffset(190, 40))
+local paraKutu = Arayuz.panel(ekran, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 66), UDim2.fromOffset(190, 40))
 Arayuz.olcekle(paraKutu)
 local paraYazi = Arayuz.yazi(paraKutu, UDim2.new(), UDim2.new(1, 0, 0, 32), 22, RENK.sari)
 local xpZemin = Arayuz.panel(paraKutu, Vector2.zero, UDim2.fromOffset(52, 31), UDim2.fromOffset(128, 4), 0)
@@ -2991,7 +2992,17 @@ Arayuz.olcekle(ac)
 ---------------------------------------------------------------- telefon govdesi
 local telefon = Arayuz.panel(ekran, Vector2.new(0, 0.5), UDim2.new(0, 88, 0.5, 0), UDim2.fromOffset(270, 430), 0)
 telefon.Name, telefon.Visible = "Telefon", false
-Arayuz.olcekle(telefon)
+-- telefonun kendi olcegi: 390 px yukseklikte 0.88; 50 px'lik dugmeler 44 px kalir
+do
+	local olcek = Instance.new("UIScale")
+	olcek.Parent = telefon
+	local kamera = workspace.CurrentCamera
+	local function ayarla()
+		olcek.Scale = math.clamp(kamera.ViewportSize.Y / 440, 0.75, 1)
+	end
+	kamera:GetPropertyChangedSignal("ViewportSize"):Connect(ayarla)
+	ayarla()
+end
 telefon:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 28)
 local cerceve = Instance.new("UIStroke")
 cerceve.Color, cerceve.Thickness = Color3.fromRGB(80, 88, 104), 4
@@ -2999,8 +3010,8 @@ cerceve.Parent = telefon
 
 local saat = Arayuz.yazi(telefon, UDim2.fromOffset(20, 10), UDim2.fromOffset(100, 20), 13, RENK.soluk, Enum.TextXAlignment.Left)
 local baslik = Arayuz.yazi(telefon, UDim2.fromOffset(0, 36), UDim2.new(1, 0, 0, 30), 20)
-local geri = Arayuz.dugme(telefon, UDim2.fromOffset(10, 32), UDim2.fromOffset(44, 36), RENK.kart, 20)
-geri.Text = "‹"
+local geri = Arayuz.dugme(telefon, UDim2.fromOffset(10, 25), UDim2.fromOffset(50, 50), RENK.kart, 22)
+geri.Name, geri.Text = "Geri", "‹"
 
 local sayfalar, basliklar = {}, {}
 local function sayfaYap(ad, etiketi)
@@ -3047,14 +3058,14 @@ end
 ---------------------------------------------------------------- Garage
 local arabaSatirlari = {}
 for k, a in ipairs(Arabalar.LISTE) do
-	local s = Arayuz.panel(garaj, Vector2.zero, UDim2.fromOffset(12, (k - 1) * 108), UDim2.fromOffset(246, 100), 0)
+	local s = Arayuz.panel(garaj, Vector2.zero, UDim2.fromOffset(12, (k - 1) * 114), UDim2.fromOffset(246, 108), 0)
 	s.BackgroundColor3 = RENK.kart
 	local renk = Arayuz.panel(s, Vector2.zero, UDim2.fromOffset(10, 12), UDim2.fromOffset(10, 34), 0)
 	renk.BackgroundColor3 = Color3.fromRGB(a.renk[1], a.renk[2], a.renk[3])
 	Arayuz.yazi(s, UDim2.fromOffset(28, 10), UDim2.fromOffset(150, 20), 17, RENK.yazi, Enum.TextXAlignment.Left).Text = a.ad
 	Arayuz.yazi(s, UDim2.fromOffset(28, 30), UDim2.fromOffset(200, 18), 12, RENK.soluk, Enum.TextXAlignment.Left).Text =
 		string.format("Cash multiplier x%.1f  ·  %d HP", a.carpan, math.floor(a.guc_kw * 1.36 + 0.5))
-	local d = Arayuz.dugme(s, UDim2.fromOffset(10, 54), UDim2.fromOffset(226, 38), RENK.yesil, 15)
+	local d = Arayuz.dugme(s, UDim2.fromOffset(10, 52), UDim2.fromOffset(226, 50), RENK.yesil, 15)
 	d.Activated:Connect(function()
 		local sahip = sahipMi(a.id)
 		istek:FireServer(sahip and "cagir" or "al", a.id)
@@ -3084,9 +3095,9 @@ for _, r in ipairs(Rotalar.LISTE) do
 	local rekor = Arayuz.yazi(kart, UDim2.fromOffset(150, 7), UDim2.fromOffset(86, 20), 12, RENK.sari, Enum.TextXAlignment.Right)
 	rotaKartlari[r.id] = { cerceve = c, oy = oy, rekor = rekor }
 end
-local katil = Arayuz.dugme(yarislar, UDim2.fromOffset(12, sira * 62 + 8), UDim2.fromOffset(246, 48), RENK.yesil, 18)
+local katil = Arayuz.dugme(yarislar, UDim2.fromOffset(12, sira * 62 + 8), UDim2.fromOffset(246, 52), RENK.yesil, 18)
 katil.Name = "Katil"
-local yarisNot = Arayuz.yazi(yarislar, UDim2.fromOffset(12, sira * 62 + 62), UDim2.fromOffset(246, 40), 12, RENK.soluk)
+local yarisNot = Arayuz.yazi(yarislar, UDim2.fromOffset(12, sira * 62 + 66), UDim2.fromOffset(246, 40), 12, RENK.soluk)
 yarisNot.TextWrapped = true
 katil.Activated:Connect(function()
 	if not arabamVar() then return end
@@ -3119,11 +3130,11 @@ end
 local yukNot = Arayuz.yazi(yukseltme, UDim2.fromOffset(12, 0), UDim2.fromOffset(246, 20), 13, RENK.soluk)
 local parcaSatirlari = {}
 for k, p in ipairs(Ilerleme.PARCALAR) do
-	local s = Arayuz.panel(yukseltme, Vector2.zero, UDim2.fromOffset(12, 28 + (k - 1) * 104), UDim2.fromOffset(246, 96), 0)
+	local s = Arayuz.panel(yukseltme, Vector2.zero, UDim2.fromOffset(12, 22 + (k - 1) * 108), UDim2.fromOffset(246, 102), 0)
 	s.BackgroundColor3 = RENK.kart
-	local ad = Arayuz.yazi(s, UDim2.fromOffset(12, 8), UDim2.fromOffset(220, 20), 16, RENK.yazi, Enum.TextXAlignment.Left)
-	Arayuz.yazi(s, UDim2.fromOffset(12, 28), UDim2.fromOffset(220, 16), 11, RENK.soluk, Enum.TextXAlignment.Left).Text = p.aciklama
-	local d = Arayuz.dugme(s, UDim2.fromOffset(10, 50), UDim2.fromOffset(226, 38), RENK.yesil, 15)
+	local ad = Arayuz.yazi(s, UDim2.fromOffset(12, 6), UDim2.fromOffset(220, 20), 16, RENK.yazi, Enum.TextXAlignment.Left)
+	Arayuz.yazi(s, UDim2.fromOffset(12, 26), UDim2.fromOffset(220, 16), 11, RENK.soluk, Enum.TextXAlignment.Left).Text = p.aciklama
+	local d = Arayuz.dugme(s, UDim2.fromOffset(10, 46), UDim2.fromOffset(226, 50), RENK.yesil, 15)
 	d.Name = p.id
 	d.Activated:Connect(function() istek:FireServer("yukselt", p.id) end)
 	parcaSatirlari[p.id] = { ad = ad, dugme = d, baslik = p.ad }
@@ -3162,6 +3173,12 @@ local function acKapa()
 	if telefon.Visible then sayfa("Ana") end
 end
 ac.Activated:Connect(acKapa)
+-- sohbet penceresi telefonun ustune biner (geri dugmesini kapatir): telefon acikken gizle
+local StarterGui = game:GetService("StarterGui")
+telefon:GetPropertyChangedSignal("Visible"):Connect(function()
+	-- eski ve yeni sohbetin ikisi de bu ayara uyar
+	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Chat, not telefon.Visible)
+end)
 UserInputService.InputBegan:Connect(function(girdi, islendi)
 	if not islendi and girdi.KeyCode == Enum.KeyCode.T then acKapa() end
 end)
