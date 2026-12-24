@@ -37,6 +37,21 @@ Telefon (T tuşu ya da PHONE): Garage, Races, Courier, Paint. Sol üstte şehir 
 Bir gün 12 dakika sürer; gece sokak lambaları, pencereler ve farlar yanar.
 Boya 250, seçim araç başına kaydedilir.
 
+### İlerleme ve trafik
+
+| Sistem | Kural | Dosya |
+|---|---|---|
+| Seviye | XP = kazanılan para; n. seviye 400 x (n-1)² XP; ödül 150 x seviye | Ilerleme, SehirSunucu |
+| Görevler | aynı anda 3; biten yerine yenisi gelir, hedef ve ödül büyür | Ilerleme |
+| Günlük ödül | 200 x gün serisi (en çok 7) | Ilerleme |
+| Yükseltme | motor +%8, lastik +%5, fren +%10; 3 kademe, araç başına | Ilerleme, Fizik |
+| Rekor | rota başına kişisel en iyi süre | YarisSunucu, SehirSunucu |
+| Trafik | 27 araba, konum yalnızca sunucu saatinden; yavaşken içinden geçilir | Trafik, TrafikCiz |
+| Kıl payı | trafiğin 1,9–4 m yanından hızlı geçiş, seri x8'e kadar | Isler |
+| Kurye türleri | Parcel, Express (x1.8), Fragile (x1.7, darbede hasar) | Isler |
+
+Kural sınaması: `test/ilerleme.luau` (Studio komut satırında, 551 kontrol).
+
 ## Dosyalar
 
 | Dosya | İş |

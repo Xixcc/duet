@@ -305,7 +305,7 @@ RunService.RenderStepped:Connect(function()
 	local aktif = oyuncu:GetAttribute("hedef") ~= nil
 	local seri = oyuncu:GetAttribute("seri") or 0
 	kuryeYazi.Text = aktif and "Delivery in progress.\n\nFollow the orange beacon. Arrive before the timer ends for full pay."
-		or ("Deliver packages across the city.\n\nArrive on time to build a streak: +25% per delivery, up to x2.\n\nCurrent streak: " .. seri)
+		or ("Deliver packages across the city.\n\nOn time builds a streak: +25% each, up to x2.\n\nExpress: less time, x1.8 pay.\nFragile: do not crash, x1.7 pay.\n\nCurrent streak: " .. seri)
 	kuryeDugme.Text = aktif and "CANCEL" or "START DELIVERY"
 	kuryeDugme.BackgroundColor3 = aktif and RENK.vurgu or RENK.yesil
 end)

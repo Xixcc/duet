@@ -13,6 +13,13 @@ Sonradan: Ring Road 2 tur ve Boulevard Sprint bitişi de sınandı; sprint biti�
 Sınanmadı: iki oyuncu, telefon emülatörü, DataStore kaydı.
 Para dengesi tahmini; gerçek oyuncuyla ayarlanmalı.
 
+## 2026-12-24: ilerleme sistemleri ve trafik
+
+Seviye, görevler, günlük ödül, araç yükseltme, tur rekoru, trafik, kıl payı ödülü, kurye türleri,
+yeni oyuncu ipuçları eklendi; kayıt UpdateAsync + yeniden denemeye geçti (ayrıntı: roblox/README.md).
+Studio'da tek oyuncuyla sınandı. DataStore yolu hiç çalışmadı (yer yayınlanmadı): ilk yayında
+kaydın gerçekten okunup yazıldığı doğrulanmalı. İki oyuncu ve telefon ekranı hâlâ sınanmadı.
+
 ## Sıradaki iş
 
 Açık dünya şehri, telefon/garaj ve sürdükçe para çalışıyor; dil İngilizce (ayrıntı: roblox/README.md, roblox/VARLIKLAR.md). Sıra: şehir içi yarış rotaları (mevcut yarış sistemini şehre bağlamak), iki oyuncuyla deneme, telefon emülatörü. Kullanıcıyla Türkçe konuşulur.

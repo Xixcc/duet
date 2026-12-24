@@ -21,7 +21,7 @@ end
 
 local yer = roblox.deserializePlace(fs.readFile("yaris.rbxlx"))
 bekle(yer:GetService("ServerScriptService"):FindFirstChild("PistKur") ~= nil
-	and #yer:GetService("ReplicatedStorage").Yaris:GetChildren() == 15, "yer dosyasi okunuyor, betikler yerinde")
+	and #yer:GetService("ReplicatedStorage").Yaris:GetChildren() == 16, "yer dosyasi okunuyor, betikler yerinde")
 
 local P = Geometri.oku(Veri.cizgi)
 local ucgenler, kutular = {}, 0

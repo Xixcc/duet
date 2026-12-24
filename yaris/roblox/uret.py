@@ -165,7 +165,7 @@ dogma = oge("SpawnLocation", "Baslangic",
             "<R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>"
             '<Vector3 name="size"><X>6</X><Y>1</Y><Z>6</Z></Vector3>')
 moduller = "".join(betik("ModuleScript", a, f"{a}.luau")
-                   for a in ("Ayar", "Geometri", "Fizik", "Pistler", "Rotalar", "YarisKurallari", "Arayuz", "Sehir", "Arabalar", "ArabaYap", "Cuzdan", "Ilerleme", "VeriCizgi", "VeriArazi", "VeriTest"))
+                   for a in ("Ayar", "Geometri", "Fizik", "Pistler", "Rotalar", "YarisKurallari", "Arayuz", "Sehir", "Arabalar", "ArabaYap", "Cuzdan", "Ilerleme", "Trafik", "VeriCizgi", "VeriArazi", "VeriTest"))
 govde = (
     oge("Workspace", "Workspace",
         '<bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">512</int>'
@@ -180,7 +180,8 @@ govde = (
         "StarterPlayerScripts", "StarterPlayerScripts", cocuk=betik("LocalScript", "Surus", "Surus.client.luau")
         + betik("LocalScript", "YarisArayuz", "YarisArayuz.client.luau")
         + betik("LocalScript", "Telefon", "Telefon.client.luau")
-        + betik("LocalScript", "Dunya", "Dunya.client.luau")))
+        + betik("LocalScript", "Dunya", "Dunya.client.luau")
+        + betik("LocalScript", "TrafikCiz", "TrafikCiz.client.luau")))
 )
 (BURA / "yaris.rbxlx").write_text(f'<roblox version="4">\n{govde}</roblox>\n', encoding="utf-8")
 print("cizgi", len(VeriCizgi), "arazi", len(VeriArazi), "karakter; hucre",

@@ -19,6 +19,13 @@ local bildirim = durum:WaitForChild("Bildirim")
 local KURYE_METRE = 0.6   -- metre basina para (carpan 1)
 local KURYE_HIZ = 14      -- m/s; bu ortalamayla varan "zamaninda" sayilir
 local RADAR_SINIR = 100   -- km/s
+-- kurye turleri sirayla degil, rastgele gelir. kat: odul; sureKat: sure payi
+local PAKETLER = {
+	{ tur = "Parcel", kat = 1.0, sureKat = 1.0 },
+	{ tur = "Parcel", kat = 1.0, sureKat = 1.0 },
+	{ tur = "Express", kat = 1.8, sureKat = 0.65 },
+	{ tur = "Fragile", kat = 1.7, sureKat = 1.5, kirilir = true },
+}
 
 local function araba(o) -- oyuncunun surdugu araba govdesi
 	local m = workspace:FindFirstChild("Araba_" .. o.UserId)
@@ -70,6 +77,8 @@ local function isBitir(o)
 	isler[o] = nil
 	o:SetAttribute("hedef", nil)
 	o:SetAttribute("isSonu", nil)
+	o:SetAttribute("paket", nil)
+	o:SetAttribute("saglam", nil)
 end
 
 local function isBaslat(o)
@@ -82,11 +91,14 @@ local function isBaslat(o)
 	local hedef = hedefSec(yer)
 	-- cadde izgarasinda yol: dik kenarlarin toplami
 	local metre = (math.abs(hedef.X - yer.X) + math.abs(hedef.Z - yer.Z)) / S
-	local sure = metre / KURYE_HIZ + 8
+	local paket = PAKETLER[rast:NextInteger(1, #PAKETLER)]
+	local sure = metre / KURYE_HIZ * paket.sureKat + 8
 	local simdi = workspace:GetServerTimeNow()
-	isler[o] = { hedef = hedef, metre = metre, basla = simdi, son = simdi + sure }
+	isler[o] = { hedef = hedef, metre = metre, basla = simdi, son = simdi + sure, paket = paket, saglam = 100 }
 	o:SetAttribute("hedef", hedef)
 	o:SetAttribute("isSonu", isler[o].son)
+	o:SetAttribute("paket", paket.tur)
+	o:SetAttribute("saglam", paket.kirilir and 100 or nil)
 end
 
 istek.OnServerEvent:Connect(function(o, tur)
@@ -108,7 +120,8 @@ local function teslim(o, is)
 	local zamaninda = workspace:GetServerTimeNow() <= is.son
 	local seri = zamaninda and math.min((o:GetAttribute("seri") or 0) + 1, 5) or 0
 	o:SetAttribute("seri", seri)
-	local odul = is.metre * KURYE_METRE * Cuzdan.carpanAl(o) * (1 + math.max(seri - 1, 0) * 0.25)
+	local odul = is.metre * KURYE_METRE * Cuzdan.carpanAl(o) * (1 + math.max(seri - 1, 0) * 0.25) * is.paket.kat
+	if is.paket.kirilir then odul *= 0.3 + 0.7 * is.saglam / 100 end
 	if not zamaninda then odul *= 0.5 end
 	isBitir(o)
 	Cuzdan.olay(o, "kurye", 1)
@@ -142,7 +155,20 @@ task.spawn(function()
 			local yarista = o:GetAttribute("yarista") == true
 
 			local is = isler[o]
-			if yarista and is then isBitir(o) end
+			if yarista and is then isBitir(o) is = nil end
+			-- kirilacak paket: 0.1 sn icinde 7 m/s'den buyuk hiz degisimi darbedir (tam fren ~1.2 m/s yapar)
+			if is and is.paket.kirilir then
+				local hizV = govde.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+				local darbe = d.onceki and (hizV - d.onceki).Magnitude / S or 0
+				d.onceki = hizV
+				if darbe > 7 and is.saglam > 0 then
+					is.saglam = math.max(0, is.saglam - math.floor(darbe * 2))
+					o:SetAttribute("saglam", is.saglam)
+					bildirim:FireClient(o, "Package damaged!  " .. is.saglam .. "% left")
+				end
+			else
+				d.onceki = nil
+			end
 			if is and ((govde.Position - is.hedef) * Vector3.new(1, 0, 1)).Magnitude < 36 then teslim(o, is) end
 
 			for n, r in ipairs(radarlar) do
@@ -179,8 +205,10 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- altin jetonlar: sehre dagilmis, alinan 4 dk sonra geri gelir
-local jetonKlasor = Instance.new("Folder")
+local jetonKlasor = Instance.new("Model")
 jetonKlasor.Name = "Jetonlar"
+-- uzaktakiler de haritada gorunsun (StreamingEnabled)
+jetonKlasor.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 jetonKlasor.Parent = workspace
 local rastJeton = Random.new(21)
 local jetonlar = {}
@@ -216,6 +244,61 @@ task.spawn(function()
 					Cuzdan.ekle(o, 75 * Cuzdan.carpanAl(o), "Gold token")
 				end
 			end
+		end
+	end
+end)
+
+---------------------------------------------------------------- kil payi gecis (near miss)
+local Trafik = require(Kok.Trafik)
+local gecisler = {} -- oyuncu -> { [anahtar] = { boy, zaman }, seri, son }
+Players.PlayerRemoving:Connect(function(o) gecisler[o] = nil end)
+
+game:GetService("RunService").Heartbeat:Connect(function()
+	local t = workspace:GetServerTimeNow()
+	local arabalar
+	for _, o in ipairs(Players:GetPlayers()) do
+		local govde = araba(o)
+		if not govde or o:GetAttribute("yarista") then continue end
+		local v = govde.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+		if v.Magnitude < 22 * S then continue end
+		if not arabalar then
+			arabalar = {}
+			for h, hat in ipairs(Trafik.hatlar()) do
+				for k = 1, Trafik.ARAC_SAYISI do
+					local p, yon = Trafik.konum(hat, k, t)
+					table.insert(arabalar, { anahtar = h * 10 + k, p = p, v = yon * (Trafik.HIZ * S) })
+				end
+			end
+		end
+		local d = gecisler[o]
+		if not d then
+			d = { iz = {}, seri = 0, son = 0 }
+			gecisler[o] = d
+		end
+		for _, a in ipairs(arabalar) do
+			local fark = (a.p - govde.Position) * Vector3.new(1, 0, 1)
+			if fark.Magnitude > 30 * S then
+				d.iz[a.anahtar] = nil
+				continue
+			end
+			local bagil = v - a.v
+			if bagil.Magnitude < 8 * S then continue end
+			local yon = bagil.Unit
+			local boy = fark:Dot(yon) -- + onde, - geride
+			local iz = d.iz[a.anahtar]
+			-- onunden arkasina gectigi adim: o andaki yan uzaklik gecisin ne kadar yakin oldugudur
+			if iz and iz.boy > 0 and boy <= 0 and t - iz.zaman > 3 then
+				local yan = (fark - yon * boy).Magnitude / S
+				if yan > 1.9 and yan < 4 then
+					d.seri = (t - d.son < 6) and math.min(d.seri + 1, 8) or 1
+					d.son = t
+					Cuzdan.olay(o, "yakin", 1)
+					Cuzdan.ekle(o, 15 * d.seri * Cuzdan.carpanAl(o), "Near miss" .. (d.seri > 1 and " x" .. d.seri or ""))
+					d.iz[a.anahtar] = { boy = boy, zaman = t }
+					continue
+				end
+			end
+			d.iz[a.anahtar] = { boy = boy, zaman = iz and iz.zaman or 0 }
 		end
 	end
 end)

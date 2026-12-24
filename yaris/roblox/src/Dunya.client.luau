@@ -190,15 +190,30 @@ RunService.RenderStepped:Connect(function()
 		isaret.Parent = workspace
 		local metre = ((ben.Position - hedef) * Vector3.new(1, 0, 1)).Magnitude / S
 		local kalan = (oyuncu:GetAttribute("isSonu") or 0) - workspace:GetServerTimeNow()
-		gorev.Text = kalan > 0 and string.format("DELIVERY  ·  %d m  ·  %d s", metre, math.ceil(kalan))
-			or string.format("DELIVERY  ·  %d m  ·  LATE (half pay)", metre)
+		local ad = string.upper(oyuncu:GetAttribute("paket") or "Delivery")
+		local saglam = oyuncu:GetAttribute("saglam")
+		if saglam then ad = ad .. " " .. saglam .. "%" end
+		gorev.Text = kalan > 0 and string.format("%s  ·  %d m  ·  %d s", ad, metre, math.ceil(kalan))
+			or string.format("%s  ·  %d m  ·  LATE (half pay)", ad, metre)
 		gorev.TextColor3 = kalan > 0 and RENK.yazi or RENK.vurgu
 	else
 		isaret.Parent = nil
 		if not workspace:FindFirstChild("Araba_" .. oyuncu.UserId) then
 			gorev.Text, gorev.TextColor3 = "Open your phone (T) and get your car from the Garage", RENK.yazi
 		else
-			gorev.Text = ""
+			-- yeni oyuncuya siradaki adim: ilk birkac seviye boyunca, sirayla
+			local ipucu = ""
+			if (oyuncu:GetAttribute("seviye") or 1) < 4 then
+				local IPUCLARI = {
+					"Phone > COURIER: deliver packages for quick cash",
+					"Phone > RACES: join a race, beat your best time",
+					"Pass close to traffic at speed for near miss cash",
+					"Phone > TUNE: upgrade engine, tyres and brakes",
+					"Gold dots on the map are tokens",
+				}
+				ipucu = IPUCLARI[os.clock() // 20 % #IPUCLARI + 1]
+			end
+			gorev.Text, gorev.TextColor3 = ipucu, RENK.soluk
 		end
 	end
 	gorev.Visible = not yarista

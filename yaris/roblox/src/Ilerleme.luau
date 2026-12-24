@@ -25,6 +25,7 @@ Ilerleme.GOREVLER = {
 	{ tur = "radar", ad = "Trigger %d speed traps", hedef = 4, odul = 300 },
 	{ tur = "jeton", ad = "Collect %d gold tokens", hedef = 5, odul = 350 },
 	{ tur = "yaris", ad = "Finish %d races", hedef = 2, odul = 600 },
+	{ tur = "yakin", ad = "Pull off %d near misses", hedef = 8, odul = 350 },
 	{ tur = "zamaninda", ad = "Build a delivery streak: %d on time", hedef = 4, odul = 500 },
 }
 
